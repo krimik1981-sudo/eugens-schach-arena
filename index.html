@@ -1174,7 +1174,13 @@ body{background:var(--arena62-bg)}
 .v162-offline-banner strong{font-size:clamp(21px,5.5vw,29px)}
 .v162-offline-banner .v162-clock{display:block;font-size:clamp(32px,9vw,49px);font-weight:900;font-variant-numeric:tabular-nums;color:#fff2d1;margin-top:5px}
 </style>
-</head><script>
+<style>
+#historyView #historyReview #reviewControls{display:grid!important;grid-template-columns:1fr 1fr auto;align-items:center;gap:6px;order:1!important;margin:6px 0;width:100%;grid-column:1}
+#historyView #reviewControls button{min-width:0;min-height:44px;padding:6px 3px;border-radius:10px;font-size:13px;font-weight:bold;color:white;background:#08754b}
+#historyView #reviewControls #historyStopAnalysis{background:#ae303b}
+#historyView #reviewControls button:disabled{opacity:.65}
+#reviewPercent{color:#ffdc99;font-weight:bold;font-size:14px;min-width:46px;text-align:center}
+</style></head><script>
 /* Eugens Schach Arena v70: bestätigte Freundschaft nur zwischen live verbundenen Geräten. */
 (function(){
  'use strict';
@@ -1772,13 +1778,13 @@ body{background:var(--arena62-bg)}
 </div>
 <div class="wood history-board"><div aria-label="Gespeicherte Schachstellung" class="board" id="historyBoard" role="img"></div></div>
 </div>
-<div class="history-side">
+<div id="reviewControls"><button id="historyRunAnalysis" type="button">Analyse starten</button><button id="historyStopAnalysis" type="button" disabled>Analyse stoppen</button><output id="reviewPercent">0 %</output></div><div class="history-side">
 <div id="v96EvaluationCaption" class="v96-eval-caption" aria-live="off">⚖️ Stockfish-Bewertung · Analyse starten, um den Vorteil zu sehen.</div>
 <div class="v95-review-head"><strong id="historyPly">Startstellung</strong><button id="v95FlipHistory" class="secondary" type="button" aria-label="Schachbrett drehen">↻ Brett drehen</button></div>
 <div class="history-actions"><button id="historyFirst" type="button">⏮</button><button id="historyPrev" type="button">◀ Zurück</button><button id="historyNext" type="button">Weiter ▶</button><button id="historyLast" type="button">⏭</button></div>
 <div aria-label="Zugliste" class="history-moves" id="historyMoves"></div>
 <label class="v92-arrow-toggle" for="v92ShowArrows"><input type="checkbox" id="v92ShowArrows" checked> <span>🟢 Beste Züge als Pfeile zeigen</span></label>
-<div class="history-actions"><button id="historyRunAnalysis" type="button">🔎 Analyse starten / fortsetzen</button><button class="secondary" id="historyStopAnalysis" type="button">Stopp</button><button class="secondary" id="historyExportPGN" type="button">PGN herunterladen</button></div>
+<div class="history-actions"><button class="secondary" id="historyExportPGN" type="button">PGN herunterladen</button></div>
 <p id="historyProgress" role="status"></p>
 <p id="historyMoveNote">Wähle einen Zug in der Liste.</p>
 <div id="historyAnalysis"></div><div class="v91-analysis-help">♟️ <strong>Partieanalyse</strong> · ✓ gute Züge · ?! Ungenauigkeit · ? Fehler · ?? grober Fehler. Tippe auf einen Zug, um die Stellung zu sehen. Grüne Pfeile zeigen den besten Zug in genau dieser Stellung. Ergebnisse bleiben auf diesem Gerät gespeichert.</div><div id="historyGraph" style="margin-top:14px"></div>
@@ -2778,7 +2784,7 @@ window.ArenaV161Presence=(()=>{
   const game=fresh||archived||saved;
   if(!game){setStatus('Keine Züge dieser Partie gespeichert. Bitte Archiv prüfen.');return;}
   if(fresh)historyLiveSync(game.id,game.moves,game.frames,outcome?game.result:null);
-  hOpen(game);hAnalyze();
+  hOpen(game);
 });
 
  /* v135 local recovery of in-progress live chess after an accidental page reload. */
@@ -3156,11 +3162,11 @@ function hShow(forceReview=false){
  H('historyView').hidden=false;hRenderList();window.scrollTo(0,0);
 }
 function hRenderList(){const list=H('historyList');list.replaceChildren();const games=hGames.slice();if(hCurrent&&hCurrent.moves.length&&!games.some(g=>g.id===hCurrent.id))games.unshift(hCurrent);if(hLive&&hLive.moves.length&&!games.some(g=>g.id===hLive.id))games.unshift(hLive);if(!games.length){let p=document.createElement('p');p.textContent='Noch keine Partien vorhanden. Spiele zuerst gegen Eugen!';list.appendChild(p)}
- for(const g of games){let row=document.createElement('div');row.className='history-entry';let info=document.createElement('div');let head=document.createElement('strong');head.textContent=hLabel(g);let sm=document.createElement('small');sm.textContent=g.moves.length+' Halbzüge · '+(g.result||'Laufend');info.append(head,sm);let btn=document.createElement('button');btn.textContent='Partie ansehen →';btn.addEventListener('click',()=>hOpen(g));let analyze=document.createElement('button');analyze.type='button';analyze.textContent='🔎 Partie analysieren';analyze.addEventListener('click',()=>{hOpen(g);hAnalyze()});row.append(info,btn,analyze);list.appendChild(row)} }
+ for(const g of games){let row=document.createElement('div');row.className='history-entry';let info=document.createElement('div');let head=document.createElement('strong');head.textContent=hLabel(g);let sm=document.createElement('small');sm.textContent=g.moves.length+' Halbzüge · '+(g.result||'Laufend');info.append(head,sm);let btn=document.createElement('button');btn.textContent='Partie ansehen →';btn.addEventListener('click',()=>hOpen(g));let analyze=document.createElement('button');analyze.type='button';analyze.textContent='🔎 Partie analysieren';analyze.addEventListener('click',()=>{hOpen(g)});row.append(info,btn,analyze);list.appendChild(row)} }
 function hOpen(g){hShow(true);hCancelAnalysis();hReview=JSON.parse(JSON.stringify(g));hAnalysis=[];H('historyGraph').replaceChildren();
  // Prefer the recorded player color. Old saves can be corrected manually.
  hReviewSide=hV95SavedSide(hReview)||((hReview.playerSide==='b'||hReview.playerSide==='w')?hReview.playerSide:'w');
- hIndex=hReview.moves.length;H('historyReview').hidden=false;H('historyGameTitle').textContent=hLabel(g)+' · '+(g.result||'Laufend');H('historyProgress').textContent='Analyse noch nicht gestartet.';hPaint();H('historyReview').scrollIntoView({behavior:'smooth',block:'start'})}
+ hIndex=hReview.moves.length;H('historyReview').hidden=false;H('historyGameTitle').textContent=hLabel(g)+' · '+(g.result||'Laufend');H('historyProgress').textContent='Analyse noch nicht gestartet.';hPaint();const opened=hCancel;queueMicrotask(()=>{if(opened===hCancel&&!H('historyReview').hidden)hAnalyze()});H('historyReview').scrollIntoView({behavior:'smooth',block:'start'})}
 function hBoardAt(index){let fen=hReview.frames[index]||hReview.frames[0],board={};let rows=fen.split(' ')[0].split('/');for(let i=0;i<8;i++){let f=0;for(let c of rows[i]){if(/[1-8]/.test(c))f+=Number(c);else{board['abcdefgh'[f]+(8-i)]=c;f++}}}return board}
 function hPrettyMove(uci){return uci.slice(0,2)+'–'+uci.slice(2,4)+(uci.length>4?'='+({q:'D',r:'T',b:'L',n:'S'}[uci[4]]||uci[4]):'')}
 function hPaint(){if(!hReview)return;hIndex=Math.max(0,Math.min(hIndex,hReview.moves.length));let b=hBoardAt(hIndex),el=H('historyBoard');el.replaceChildren();let last=hIndex?hReview.moves[hIndex-1]:'';for(let vr=8;vr>=1;vr--)for(let vf=0;vf<8;vf++){let r=hReviewSide==='b'?9-vr:vr,f=hReviewSide==='b'?7-vf:vf,sq='abcdefgh'[f]+r,cell=document.createElement('span');cell.className='sq '+((f+r)%2?'light':'dark');cell.setAttribute('aria-label',sq);if(last&&(sq===last.slice(0,2)||sq===last.slice(2,4)))cell.style.boxShadow='inset 0 0 0 3px #f5cc59a6';if(b[sq])cell.innerHTML=figure(b[sq]);el.appendChild(cell)}
@@ -3196,7 +3202,7 @@ function hPGN(g){
  let body=g.moves.map((m,i)=>(i%2===0?Math.floor(i/2)+1+'. ':'')+hSAN(g,i)).join(' ');
  return hdr.join('\n')+'\n\n'+body+' '+res+'\n'
 }
-function hCancelAnalysis(){hCancel++;if(hWorker){try{hWorker.terminate()}catch(e){}hWorker=null}if(hWorkerUrl){URL.revokeObjectURL(hWorkerUrl);hWorkerUrl=null}}
+function hCancelAnalysis(){hCancel++;H('historyRunAnalysis').disabled=false;H('historyStopAnalysis').disabled=true;if(hWorker){try{hWorker.terminate()}catch(e){}hWorker=null}if(hWorkerUrl){URL.revokeObjectURL(hWorkerUrl);hWorkerUrl=null}}
 function hAnalyzeFen(fen,worker,run){return new Promise((resolve,reject)=>{let score=null,best='',done=false;const finish=(err,val)=>{if(done)return;done=true;clearTimeout(timeout);worker.removeEventListener('message',onmsg);worker.removeEventListener('error',onerror);if(err)reject(err);else resolve(val)};const onerror=()=>finish(new Error('Stockfish konnte nicht geladen werden'));function onmsg(evt){let line=String(evt.data||'');let sm=line.match(/score (cp|mate) (-?\d+)/);if(sm){let val=Number(sm[2]);score=sm[1]==='mate'?(val>0?20000:-20000):val}if(line.startsWith('bestmove ')){best=line.split(/\s+/)[1]||'';let stm=fen.split(' ')[1];finish(null,{scoreWhite:score==null?null:(stm==='w'?score:-score),best})}}worker.addEventListener('message',onmsg);worker.addEventListener('error',onerror);let timeout=setTimeout(()=>finish(new Error('Engine-Antwort zu langsam')),28000);try{worker.postMessage('position fen '+fen);worker.postMessage('go movetime 450')}catch(e){finish(e)}})}
 function hDrawEvaluation(){const el=H('historyGraph');if(!el)return;const vals=hAnalysis.map(a=>a&&Number.isFinite(a.whiteScore)?Math.max(-800,Math.min(800,a.whiteScore)):null);if(!vals.length||vals.every(v=>v===null)){el.textContent='Noch keine Bewertungsdaten.';return}let counts={good:0,inaccuracy:0,mistake:0,blunder:0};hAnalysis.forEach(a=>{if(!a)return;let t=a.text||'';if(t.includes('Grober Fehler'))counts.blunder++;else if(t.includes('Ungenauigkeit'))counts.inaccuracy++;else if(t.includes('Fehler'))counts.mistake++;else counts.good++});let pts=vals.map((v,i)=>v===null?'':(12+(i/(Math.max(1,vals.length-1)))*676).toFixed(1)+','+(92-v/800*77).toFixed(1)).filter(Boolean).join(' ');el.innerHTML='<h3>📊 Bewertungsverlauf</h3><p>Positive Werte: Vorteil Weiß · Negative Werte: Vorteil Schwarz</p><svg viewBox="0 0 700 190" role="img" aria-label="Stockfish-Bewertung im Partieverlauf" style="width:100%;background:#142338;border-radius:12px"><line x1="12" y1="92" x2="688" y2="92" stroke="#cbd5e1" stroke-dasharray="5 5"/><polyline fill="none" stroke="#66d9ef" stroke-width="3" points="'+pts+'"/></svg><p>✅ Gute/beste Züge: '+counts.good+' · ⚠️ Ungenauigkeiten: '+counts.inaccuracy+' · ❌ Fehler: '+counts.mistake+' · ❗ Grobe Fehler: '+counts.blunder+'</p><small>Bewertungen sind Näherungswerte bei kurzer Rechenzeit. Keine Lichess-Genauigkeitsprozentzahl.</small>'}
 /* v91: resumable, failure-tolerant post-game Stockfish analysis.
@@ -3264,6 +3270,9 @@ async function hAnalyze(){
  let done=hAnalysis.filter(a=>a&&!a.skipped).length;
  const progress=H('historyProgress'),button=H('historyRunAnalysis');
  if(button)button.disabled=true;
+ H('historyStopAnalysis').disabled=false;
+ const updatePercent=()=>{H('reviewPercent').textContent=Math.floor(100*done/total)+' %'};
+ updatePercent();
  if(done)progress.textContent='Gespeicherte Analyse geladen ('+done+'/'+total+'). Fehlende Züge werden ergänzt …';
  else progress.textContent='Stockfish startet für die Partieanalyse …';
  hPaint();
@@ -3293,13 +3302,14 @@ async function hAnalyze(){
    }
    if(run!==hCancel)return;
    hAnalysis[i]=hV91Format(i,game,before,after);
-   consecutiveFailures=0;done++;hV91Save(game);
+   consecutiveFailures=0;done++;updatePercent();hV91Save(game);
    hPaint();
    if((i+1)%4===0){hDrawEvaluation();await new Promise(resolve=>setTimeout(resolve,0));}
   }
+  if(run!==hCancel)return;
   hDrawEvaluation();
   const skipped=hAnalysis.filter(a=>a?.skipped).length;
-  progress.textContent=(skipped||done<total)?'⚠️ '+done+' von '+total+' Zügen bewertet. Analyse unvollständig: über „Analyse starten / fortsetzen“ kannst du fehlende Züge erneut prüfen.':'✅ Analyse abgeschlossen: '+done+' Züge. Tippe auf einen Zug oder den Bewertungsgraphen.';
+  progress.textContent=(skipped||done<total)?'⚠️ '+done+' von '+total+' Zügen bewertet. Analyse unvollständig: über „Analyse starten“ kannst du fehlende Züge erneut prüfen.':'✅ Analyse abgeschlossen: '+done+' Züge. Tippe auf einen Zug oder den Bewertungsgraphen.';
  }catch(error){
   if(run===hCancel){hV91Save(game);hDrawEvaluation();progress.textContent='⚠️ Analyse unterbrochen: '+error.message+'. Bereits bewertete Züge gespeichert. Über „Analyse fortsetzen“ erneut versuchen.'}
  }finally{if(run===hCancel){hCancelAnalysis();if(button)button.disabled=false}}
@@ -3389,7 +3399,7 @@ async function hAnalyze(){
  };
 })();
 H('liveAnalyzePartie').addEventListener('click',()=>H('v115Analyse').click());
-H('eugenAnalyzeNow').addEventListener('click',()=>{if(!hCurrent||!hCurrent.moves.length){H('eugenStatus').textContent='Keine gespeicherte Partie verfügbar.';return}hWrite(HISTORY_CURRENT,hCurrent);hOpen(hCurrent);hAnalyze()});
+H('eugenAnalyzeNow').addEventListener('click',()=>{if(!hCurrent||!hCurrent.moves.length){H('eugenStatus').textContent='Keine gespeicherte Partie verfügbar.';return}hWrite(HISTORY_CURRENT,hCurrent);hOpen(hCurrent)});
 H('openHistoryHome').addEventListener('click',hShow);
 H('historyBack').addEventListener('click',()=>{hCancelAnalysis();if(typeof window.v158OpenTab==='function'){H('historyReview').hidden=true;document.querySelector('#courseHome [data-page="start"]')?.click();}else{H('historyView').hidden=true;H('courseHome').hidden=false;}window.scrollTo(0,0)});
 H('historyCurrent').addEventListener('click',()=>{if(hCurrent&&hCurrent.moves.length)hOpen(hCurrent);else if(hLive&&hLive.moves.length)hOpen(hLive);else H('historyProgress').textContent='Noch keine laufende Partie vorhanden.'});
@@ -5609,7 +5619,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   toolbar.innerHTML='<button type="button" id="v111BackList">← Partien</button><div class="v111-review-tabs"><button type="button" id="v111StatsButton">▤ Statistik</button><button type="button" id="v111MovesButton">☷ Zugliste</button><button type="button" id="v111OptionsButton">⚙ Optionen</button></div>';
   review.prepend(toolbar);
   const layout=review.querySelector('.history-layout'),boardArea=layout?.querySelector('.v96-board-area'),side=layout?.querySelector('.history-side');if(!layout||!boardArea||!side)return;
-  const main=document.createElement('div');main.className='v111-review-board';layout.insertBefore(main,boardArea);main.append(boardArea);
+  const main=document.createElement('div');main.className='v111-review-board';layout.insertBefore(main,boardArea);main.append(boardArea,document.getElementById('reviewControls'));
   const caption=document.getElementById('v96EvaluationCaption'),nav=side.querySelector('.history-actions:has(#historyFirst)'),head=side.querySelector('.v95-review-head');
   /* v190: evaluation follows the board/navigation, not above it */
   if(nav){nav.classList.add('v111-nav-underboard');main.append(nav);[['historyFirst','⏮'],['historyPrev','◀'],['historyNext','▶'],['historyLast','⏭']].forEach(([id,label])=>{const b=document.getElementById(id);if(b){b.textContent=label;b.setAttribute('aria-label',{'historyFirst':'Erster Zug','historyPrev':'Vorheriger Zug','historyNext':'Nächster Zug','historyLast':'Letzter Zug'}[id])}})}
@@ -5624,7 +5634,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   [...side.children].forEach(el=>{if(el===moves||el===caption||el===nav||el===head)return;if(el.id==='historyMoveNote'||el.id==='historyAnalysis'||el.id==='historyProgress')return;optionsSlot.append(el)});
   const note=document.getElementById('historyMoveNote'),analysis=document.getElementById('historyAnalysis'),progress=document.getElementById('historyProgress');
   [note,analysis,progress].forEach(el=>{if(el)side.append(el)});
-  document.getElementById('v111BackList').addEventListener('click',()=>{review.hidden=true;list.scrollIntoView({block:'start',behavior:'smooth'})});
+  document.getElementById('v111BackList').addEventListener('click',()=>{hCancelAnalysis();review.hidden=true;list.scrollIntoView({block:'start',behavior:'smooth'})});
   document.getElementById('v111StatsButton').addEventListener('click',()=>stats.hidden=false);
   document.getElementById('v111MovesButton').addEventListener('click',()=>moveModal.hidden=false);
   document.getElementById('v111OptionsButton').addEventListener('click',()=>options.hidden=false);
