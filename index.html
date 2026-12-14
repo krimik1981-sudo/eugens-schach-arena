@@ -1778,7 +1778,7 @@ body{background:var(--arena62-bg)}
 </div>
 <div class="wood history-board"><div aria-label="Gespeicherte Schachstellung" class="board" id="historyBoard" role="img"></div></div>
 </div>
-<div id="reviewControls"><button id="historyRunAnalysis" type="button">Analyse starten</button><button id="historyStopAnalysis" type="button" disabled>Analyse stoppen</button><output id="reviewPercent">0 %</output><button type="button" id="tryLine">♞ Varianten testen</button></div><div class="history-side">
+<div id="reviewControls"><button id="historyRunAnalysis" type="button">Analyse starten</button><button id="historyStopAnalysis" type="button" disabled>Analyse stoppen</button><output id="reviewPercent">0 %</output></div><div class="history-side">
 <div id="v96EvaluationCaption" class="v96-eval-caption" aria-live="off">⚖️ Stockfish-Bewertung · Analyse starten, um den Vorteil zu sehen.</div>
 <div class="v95-review-head"><strong id="historyPly">Startstellung</strong><button id="v95FlipHistory" class="secondary" type="button" aria-label="Schachbrett drehen">↻ Brett drehen</button></div>
 <div class="history-actions"><button id="historyFirst" type="button">⏮</button><button id="historyPrev" type="button">◀ Zurück</button><button id="historyNext" type="button">Weiter ▶</button><button id="historyLast" type="button">⏭</button></div>
@@ -3169,7 +3169,7 @@ function hOpen(g){hShow(true);hCancelAnalysis();hReview=JSON.parse(JSON.stringif
  hIndex=hReview.moves.length;H('historyReview').hidden=false;H('historyGameTitle').textContent=hLabel(g)+' · '+(g.result||'Laufend');H('historyProgress').textContent='Analyse noch nicht gestartet.';hPaint();const opened=hCancel;queueMicrotask(()=>{if(opened===hCancel&&!H('historyReview').hidden)hAnalyze()});H('historyReview').scrollIntoView({behavior:'smooth',block:'start'})}
 function hBoardAt(index){let fen=hReview.frames[index]||hReview.frames[0],board={};let rows=fen.split(' ')[0].split('/');for(let i=0;i<8;i++){let f=0;for(let c of rows[i]){if(/[1-8]/.test(c))f+=Number(c);else{board['abcdefgh'[f]+(8-i)]=c;f++}}}return board}
 function hPrettyMove(uci){return uci.slice(0,2)+'–'+uci.slice(2,4)+(uci.length>4?'='+({q:'D',r:'T',b:'L',n:'S'}[uci[4]]||uci[4]):'')}
-function hPaint(){if(!hReview)return;hIndex=Math.max(0,Math.min(hIndex,hReview.moves.length));let b=hBoardAt(hIndex),el=H('historyBoard');el.replaceChildren();let last=hIndex?hReview.moves[hIndex-1]:'';for(let vr=8;vr>=1;vr--)for(let vf=0;vf<8;vf++){let r=hReviewSide==='b'?9-vr:vr,f=hReviewSide==='b'?7-vf:vf,sq='abcdefgh'[f]+r,cell=document.createElement('span');cell.className='sq '+((f+r)%2?'light':'dark');cell.setAttribute('aria-label',sq);if(last&&(sq===last.slice(0,2)||sq===last.slice(2,4)))cell.style.boxShadow='inset 0 0 0 3px #f5cc59a6';if(b[sq])cell.innerHTML=figure(b[sq]);el.appendChild(cell)}
+function hPaint(){if(!hReview)return;hIndex=Math.max(0,Math.min(hIndex,hReview.moves.length));let b=hBoardAt(hIndex),el=H('historyBoard');el.replaceChildren();let last=hIndex?hReview.moves[hIndex-1]:'';for(let vr=8;vr>=1;vr--)for(let vf=0;vf<8;vf++){let r=hReviewSide==='b'?9-vr:vr,f=hReviewSide==='b'?7-vf:vf,sq='abcdefgh'[f]+r,cell=document.createElement('span');cell.className='sq '+((f+r)%2?'light':'dark');cell.dataset.s=sq;cell.setAttribute('aria-label',sq);if(last&&(sq===last.slice(0,2)||sq===last.slice(2,4)))cell.style.boxShadow='inset 0 0 0 3px #f5cc59a6';if(b[sq])cell.innerHTML=figure(b[sq]);el.appendChild(cell)}
  H('historyPly').textContent=hIndex?'Zug '+Math.ceil(hIndex/2)+(hIndex%2?' · Weiß':' · Schwarz')+' · '+hPrettyMove(last):'Startstellung';let moves=H('historyMoves');moves.replaceChildren();hReview.moves.forEach((m,i)=>{let button=document.createElement('button');button.type='button';button.className=hIndex===i+1?'active':'';button.textContent=(i%2===0?(Math.floor(i/2)+1)+'. ':'')+hPrettyMove(m);button.onclick=()=>{hIndex=i+1;hPaint()};moves.appendChild(button)});let note=H('historyMoveNote');if(!hIndex)note.textContent='Startstellung – wähle einen Zug, um ihn zu prüfen.';else if(hAnalysis[hIndex-1]){let a=hAnalysis[hIndex-1];note.textContent=a.text+(a.best?' · Empfehlung: '+hPrettyMove(a.best):'')}else note.textContent='Für diesen Zug liegt noch keine Analyse vor.';
  H('historyAnalysis').textContent=hIndex&&hAnalysis[hIndex-1]&&hAnalysis[hIndex-1].whiteScore!=null?'Bewertung nach dem Zug: '+(hAnalysis[hIndex-1].whiteScore/100).toFixed(2)+' Bauerneinheiten (positiv = besser für Weiß).':'' }
 document.getElementById('v95FlipHistory')?.addEventListener('click',()=>{if(!hReview)return;hReviewSide=hReviewSide==='w'?'b':'w';try{localStorage.setItem(hV95SideKey(hReview),hReviewSide)}catch(_){}hPaint()});
@@ -7551,42 +7551,37 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
  setTimeout(update,400);
 })();
 </script><style>
-#reviewControls #tryLine{grid-column:1/-1;background:#224865;color:#ffe1a0;border:1px solid #c59c5e;font-size:15px}
-#lines{box-sizing:border-box;width:min(96vw,550px);max-width:96vw;max-height:94vh;max-height:94dvh;padding:12px;margin:auto;background:#0d2035;color:#f5f8fc;border:1px solid #be9b63;border-radius:18px;overflow:auto;overscroll-behavior:contain;font:14px/1.35 system-ui}
-#lines:not([open]),#lines [hidden]{display:none!important}
-#lines::backdrop{background:#020a16dc}
-#lines .lr{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:6px 0}
-#lines button{min-width:0;width:auto;min-height:40px;padding:7px 9px;border-radius:10px;background:#1c3954;color:#ffe1a0;border:1px solid #50708e;font:bold 13px system-ui;cursor:pointer}
-#lines button:disabled{opacity:.42}
-#lines .lr button{flex:1}
-#lines #lineBoard{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:min(100%,52vh);width:min(100%,52dvh);aspect-ratio:1;margin:auto;touch-action:none;user-select:none;-webkit-touch-callout:none;overflow:hidden;border-radius:6px}
-#lines #lineBoard button{position:relative;display:grid;place-items:center;min-height:0;width:100%;height:100%;border:0;border-radius:0;padding:0;background:#f2deb9}
-#lines #lineBoard .dark{background:#b08359}
-#lines #lineBoard img{position:absolute;width:92%;height:92%;object-fit:contain;pointer-events:none;inset:4%}
-#lines #lineBoard .recent{box-shadow:inset 0 0 0 4px #ffda56}
-#lines #lineBoard .chosen{background:#84bd94}
-#lines #lineBoard .target:after{content:'';position:absolute;width:30%;height:30%;background:#116846bd;border-radius:50%}
-#lines #lineBoard .target:has(img):after{width:84%;height:84%;background:none;border:3px solid #116846}
-#lines #lineBoard small{position:absolute;left:2px;bottom:0;font:700 10px system-ui;color:#28180f;pointer-events:none}
-#lines #lineMoves{overflow-x:auto;white-space:nowrap;color:#c5d6e5;padding:4px 0}
-#lines #lineEval{color:#ffdc94;font-weight:bold;margin:6px 0}
-#lines #linePicks{display:grid;gap:4px;margin-top:6px}
-#lines #linePicks button{text-align:left;color:#e5eff9}
-#lines #linePicks button:first-child{background:#135145;border-color:#42b796}
-#lines #lineExit{flex:0 0 auto}
+#historyBoard{touch-action:none;user-select:none;-webkit-touch-callout:none}
+#historyBoard .sq{position:relative;cursor:pointer!important}
+#historyBoard .sq img{pointer-events:none}
+#historyBoard:has(.chosen) .v92-best-arrow{display:none}
+#historyBoard .chosen{background:#84bd94!important}
+#historyBoard .target:after{content:'';position:absolute;inset:34%;background:#116846bf;border-radius:50%;pointer-events:none}
+#historyBoard .target:has(img):after{inset:3%;background:none;border:3px solid #116846}
+#historyBoard .recent{box-shadow:inset 0 0 0 3px #f7cc63}
+#historyReview.exploring :is(#historyMoveNote,#historyAnalysis,#v96EvaluationCaption,#arenaBestHint,#historyPly){display:none!important}
+#historyReview #lines{order:1!important;min-width:0;width:100%;font:14px/1.35 system-ui;color:#f4f7ff}
+#lines[hidden],#lines [hidden]{display:none!important}
+#lines .lr{display:flex;align-items:center;justify-content:space-between;gap:4px;margin:4px 0}
+#historyReview #lines button{min-width:0;min-height:38px;padding:6px;border-radius:8px;background:#1c3954;color:#ffe1a0;border:1px solid #50708e;font:bold 13px system-ui;cursor:pointer}
+#lines #lineMoves{overflow-x:auto;white-space:nowrap;color:#c5d6e5}
+#lines #lineEval{color:#ffdc94;font-weight:bold}
+#lines #linePicks{display:grid;gap:4px;margin-top:5px}
+#historyReview #linePicks button{text-align:left}
+#historyReview #linePicks button:first-child{background:#135145;border-color:#42b796}
 </style>
-<dialog id="lines" aria-label="Varianten testen">
-<div class="lr"><strong id="lineTurn"></strong><button id="lineExit">Zur Partie ×</button></div>
-<div id="lineBoard"></div>
-<div id="lineMoves"></div>
+<section hidden id="lines">
 <div class="lr" id="linePromo" hidden></div>
-<div class="lr"><button id="lineUndo">← Zurück</button><button id="lineRedo">Weiter →</button><button id="lineReset">Anfang</button><button id="lineFlip" aria-label="Brett drehen">↻</button></div>
-<div id="lineEval" aria-live="polite"></div>
+<div class="lr"><strong id="lineTurn"></strong><button id="lineExit">Zur Partie</button></div>
+<div id="lineEval" aria-live="polite"></div><div id="lineMoves"></div>
 <div id="lineHint"></div><div id="linePicks"></div>
-</dialog>
+</section>
 <script>
 (()=>{
- const by=id=>document.getElementById(id), modal=by('lines'), grid=by('lineBoard'), picks=by('linePicks'), promo=by('linePromo');
+ const by=id=>document.getElementById(id),panel=by('lines'),grid=by('historyBoard'),picks=by('linePicks'),promo=by('linePromo');
+ document.addEventListener('DOMContentLoaded',()=>by('reviewControls').before(panel));
+ grid.setAttribute('role','group');grid.setAttribute('aria-label','Analysebrett');
+ let game,index;
  let path=[],at=0,flip=false,selected='',drag=null,engine=null,timer,active=null,broken=false;
  const cache=new Map();
  function position(fen,move=''){
@@ -7606,17 +7601,17 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
   const p=path[at],m=p.legal.find(x=>x.from===selected&&x.to===s);
   if(m){
    if(!m.promotion)return play(m);
-   promo.replaceChildren();promo.hidden=false;
+   panel.hidden=false;promo.replaceChildren();promo.hidden=false;
    for(const [code,label] of Object.entries({q:'Dame',r:'Turm',b:'Läufer',n:'Springer'})){
     const b=document.createElement('button');b.textContent=label;b.onclick=()=>play({...m,promotion:code});promo.append(b);
    }
    return;
   }
   selected=selected!==s&&p.board[s]&&egSide(p.board[s])===p.side?s:'';
-  promo.hidden=true;highlight();
+  promo.hidden=true;panel.hidden=path.length===1;highlight();
  }
  function highlight(){
-  for(const b of grid.children){
+  for(const b of grid.querySelectorAll('.sq')){
    b.classList.toggle('chosen',b.dataset.s===selected);
    b.classList.toggle('target',path[at].legal.some(m=>m.from===selected&&m.to===b.dataset.s));
   }
@@ -7625,17 +7620,17 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
   const p=path[at];grid.replaceChildren();
   for(let i=0;i<64;i++){
    const j=flip?63-i:i,f=j%8,r=8-Math.floor(j/8),s='abcdefgh'[f]+r;
-   const b=document.createElement('button');b.dataset.s=s;b.setAttribute('aria-label',s+' '+(p.board[s]||''));
-   if((f+r)%2)b.className='dark';
+   const b=document.createElement('span');b.dataset.s=s;b.setAttribute('aria-label',s+' '+(p.board[s]||''));
+   b.className='sq '+((f+r)%2?'light':'dark');
    if(p.move.slice(0,2)===s||p.move.slice(2,4)===s)b.classList.add('recent');
    if(p.board[s])b.innerHTML=figure(p.board[s]);
-   if(i%8===0||i>=56){const label=document.createElement('small');label.textContent=(i%8===0?r:'')+(i>=56?s[0]:'');b.append(label)}
    grid.append(b);
   }
   highlight();
  }
  grid.onpointerdown=e=>{
-  const b=e.target.closest('button');if(!b||!e.isPrimary||e.button!==0)return;
+  const b=e.target.closest('.sq');if(!b||!e.isPrimary||e.button!==0)return;
+  if(!ensure())return;
   drag={b,x:e.clientX,y:e.clientY,img:b.querySelector('img')};grid.setPointerCapture(e.pointerId);
  };
  grid.onpointermove=e=>{
@@ -7643,21 +7638,20 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
   if(Math.hypot(dx,dy)>7){drag.img.style.zIndex=5;drag.img.style.transform='translate('+dx+'px,'+dy+'px)'}
  };
- grid.onpointercancel=()=>{drag=null;paint()};
+ grid.onpointercancel=()=>{drag=null;if(path.length>1)paint();else hPaint()};
  grid.onpointerup=e=>{
   if(!drag||!e.isPrimary)return;
-  const start=drag.b.dataset.s,end=document.elementFromPoint(e.clientX,e.clientY)?.closest('#lineBoard button')?.dataset.s;
+  const start=drag.b.dataset.s,end=document.elementFromPoint(e.clientX,e.clientY)?.closest('#historyBoard .sq')?.dataset.s;
   if(drag.img){drag.img.style.transform='';drag.img.style.zIndex=''}
   drag=null;if(!end)return;
   if(start!==end){selected=start;highlight()}
   tap(end);
  };
- grid.onclick=e=>{if(e.detail===0&&e.target.closest('button'))tap(e.target.closest('button').dataset.s)};
+ grid.onclick=e=>{if(e.detail===0&&ensure()&&e.target.closest('.sq'))tap(e.target.closest('.sq').dataset.s)};
  function refresh(){
-  drag=null;selected='';promo.hidden=true;paint();
+  drag=null;selected='';promo.hidden=true;panel.hidden=false;by('historyReview').classList.add('exploring');paint();
   const p=path[at],check=egCheck(p.board,p.side);
   by('lineTurn').textContent=(p.side==='w'?'Weiß':'Schwarz')+' am Zug'+(check?' · Schach':'');
-  by('lineUndo').disabled=!at;by('lineRedo').disabled=at===path.length-1;
   const trail=by('lineMoves');trail.textContent=at?path.slice(1,at+1).map((v,i)=>path[i].full+(path[i].side==='w'?'. ':'… ')+hPrettyMove(v.move)).join('  '):'Figur und Zielfeld antippen oder ziehen.';
   trail.scrollLeft=trail.scrollWidth;
   show();pump();
@@ -7668,6 +7662,10 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
  }
  function show(){
   const p=path[at],rows=cache.get(p.fen),cur=rows?.[0],prev=at?cache.get(path[at-1].fen)?.[0]:null;
+  const bar=by('v96EvalBar'),score=!p.legal.length?(egCheck(p.board,p.side)?(p.side==='w'?-20000:20000):0):cur?.mate?Math.sign(cur.value)*20000:cur?.value;
+  const share=50+100/Math.PI*Math.atan((score||0)/180);
+  by('v96EvalWhite').style.height=share+'%';bar.parentElement.dataset.unknown=String(score==null);
+  bar.setAttribute('aria-valuenow',String(Math.round(share)));bar.setAttribute('aria-valuetext',cur?fmt(cur):'–');
   const ev=by('lineEval'),hint=by('lineHint');picks.replaceChildren();
   ev.textContent=cur?'Für Weiß: '+fmt(cur):'Stockfish rechnet …';
   if(cur&&prev&&!cur.mate&&!prev.mate)ev.textContent+='  ·  Änderung '+fmt({value:cur.value-prev.value});
@@ -7693,9 +7691,9 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
  function dispose(){
   clearTimeout(timer);if(engine)engine.terminate();engine=null;active=null;
  }
- function fail(){dispose();broken=true;if(modal.open)show()}
+ function fail(){dispose();broken=true;if(!panel.hidden)show()}
  function pump(){
-  if(!modal.open||broken||active)return;
+  if(panel.hidden||broken||active)return;
   const p=[path[at-1],path[at]].find(p=>p&&p.legal.length&&!cache.has(p.fen));
   if(!p)return;
   active={p,rows:new Map()};timer=setTimeout(fail,18000);
@@ -7728,16 +7726,43 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
   engine.postMessage('position fen '+active.p.fen);
   engine.postMessage('go movetime 850');
  }
- by('tryLine').onclick=()=>{
-  const fen=hReview?.frames?.[hIndex];if(!fen)return;
-  cache.clear();broken=false;path=[position(fen)];at=0;flip=hReviewSide==='b';
-  modal.showModal();modal.scrollTop=0;refresh();
+ function ensure(){
+  if(path.length)return true;
+  const fen=hReview?.frames?.[hIndex];if(!fen)return false;
+  game=hReview;index=hIndex;flip=hReviewSide==='b';broken=false;
+  path=[position(fen,hIndex?hReview.moves[hIndex-1]:'')];return true;
+ }
+ function clearLine(){
+  dispose();cache.clear();path=[];at=0;selected='';drag=null;game=null;
+  panel.hidden=true;promo.hidden=true;picks.replaceChildren();by('lineMoves').textContent='';
+  by('lineEval').textContent='';by('lineHint').textContent='';by('lineTurn').textContent='';
+  by('historyReview').classList.remove('exploring');
+ }
+ const original=hPaint;
+ hPaint=function(){
+  if(path.length&&(game!==hReview||index!==hIndex))clearLine();
+  if(path.length){
+   if(flip!==(hReviewSide==='b')){
+    flip=!flip;drag=null;
+    if(path.length>1){paint();return}
+   }
+   if(path.length>1||drag)return;
+  }
+  original();if(path.length)highlight();
  };
- by('lineUndo').onclick=()=>{if(at){at--;refresh()}};
- by('lineRedo').onclick=()=>{if(at+1<path.length){at++;refresh()}};
- by('lineReset').onclick=()=>{at=0;refresh()};
- by('lineFlip').onclick=()=>{flip=!flip;paint()};
- by('lineExit').onclick=()=>modal.close();
- modal.onclose=()=>{dispose();path=[];cache.clear()};
+ by('lineExit').onclick=()=>{clearLine();hPaint()};
+ for(const [id,delta] of [['historyPrev',-1],['historyNext',1],['historyFirst',0],['historyLast',0]]){
+  const button=by(id),normal=button.onclick;
+  button.onclick=function(e){
+   if(delta&&at+delta>=0&&at+delta<path.length){
+    at+=delta;refresh();return;
+   }
+   clearLine();normal.call(this,e);
+  };
+ }
+ by('historyMoves').addEventListener('click',clearLine,true);
+ by('historyGraph').addEventListener('click',clearLine,true);
+ by('historyBack').addEventListener('click',clearLine,true);
+ document.addEventListener('click',e=>{if(e.target.closest('#v111BackList'))clearLine()},true);
 })();
 </script></body></html>
