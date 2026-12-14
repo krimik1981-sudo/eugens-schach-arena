@@ -513,6 +513,15 @@ async function avatarEndpoint(req,res,url){
  return reply(res,200,{ok:true});
 }
 
+// Readiness check: coalesce concurrent probes and never expose account data.
+let readiness, nextCheck = 0;
+function databaseReady() {
+  if (!readiness || Date.now() >= nextCheck) {
+    nextCheck = Date.now() + 60000;
+    readiness = accounts({select:'id',limit:1}).then(rows => Array.isArray(rows), () => false);
+  }
+  return readiness;
+}
 async function handle(req,res) {
   const url=new URL(req.url,'http://localhost');
   if(url.pathname.startsWith('/api/avatar/'))return avatarEndpoint(req,res,url);
@@ -643,6 +652,10 @@ async function handle(req,res) {
   }
   if(req.method!=='GET'&&req.method!=='HEAD') {res.writeHead(405);return res.end();}
   const file=url.pathname==='/'?'/index.html':url.pathname;
+  if(file==='/ready'){
+    const ok=await databaseReady();
+    return reply(res,ok?200:503,{status:ok?'ready':'unavailable'});
+  }
   if(file==='/health')return reply(res,200,{status:'ok'});
   if(file==='/raum-schach.webp'||file==='/raum-dame.webp'){
     const art=path.join(__dirname,file.slice(1));
