@@ -7611,12 +7611,15 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
 #historyReview #linePicks{min-height:39px}
 #historyReview #linePicks button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 #historyReview #lineTurn{font-weight:600}
+#historyReview #lines #returnToGame{width:100%;min-height:44px;background:#175744;border-color:#56c59d;color:white}
+#historyReview #lines #returnToGame[hidden]{display:none!important}
 #historyReview #lineEval{font-variant-numeric:tabular-nums}
 #historyReview #lines .lr{min-height:32px}
 #historyReview #lineHint:empty{display:none}
 #historyReview #historyBoard .sq img{touch-action:none;-webkit-user-drag:none}
 </style>
 <section hidden id="lines">
+<button type="button" id="returnToGame" hidden>↩ Zur Partie</button>
 <div class="lr" id="linePromo" hidden></div>
 <div class="lr"><strong id="lineTurn"></strong><span id="lineEval" aria-live="polite"></span></div><div id="lineMoves"></div>
 <div id="lineHint"></div><div id="linePicks"></div>
@@ -7660,6 +7663,8 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
   path=[];for(let n=p;n;n=n.parent)path.unshift(n);
   at=path.length-1;index=hIndex=path.slice().reverse().find(n=>n.ply!=null).ply;
   flip=hReviewSide==='b';drag=null;selected='';promo.hidden=true;panel.hidden=false;
+  by('returnToGame').hidden=p.ply!=null;
+  by('returnToGame').textContent='↩ Zur Partie · '+main[index].label;
   by('historyReview').classList.toggle('exploring',p.ply==null);
   if(p.ply!=null)original();else paint();
   for(const id of ['historyFirst','historyPrev','historyNext','historyLast'])by(id).disabled=false;
@@ -7848,8 +7853,10 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
   if(id==='historyFirst')return go(root);
   if(id==='historyLast')return go(main[main.length-1]);
   if(id==='historyPrev')return go(n.parent);
+  if(n.ply!=null)return go(main[n.ply+1]);
   go(n.preferred||n.children[0]);
  }
+ by('returnToGame').onclick=()=>go(main[index]);
  for(const id of ['historyFirst','historyPrev','historyNext','historyLast'])by(id).onclick=()=>step(id);
  document.addEventListener('keydown',e=>{
   if(!path.length||!grid.getClientRects().length||e.altKey||e.ctrlKey||e.metaKey||e.target.closest('input,textarea,select,[contenteditable=true]'))return;
