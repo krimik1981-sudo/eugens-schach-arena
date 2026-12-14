@@ -1180,6 +1180,11 @@ body{background:var(--arena62-bg)}
 #historyView #reviewControls #historyStopAnalysis{background:#ae303b}
 #historyView #reviewControls button:disabled{opacity:.65}
 #reviewPercent{color:#ffdc99;font-weight:bold;font-size:14px;min-width:46px;text-align:center}
+</style><style>
+#eugenGame #eugenResign,#liveGame #v125ActionBar #liveResign{background:#562838!important;color:#fff0ee!important;border:1px solid #d88a90!important;border-radius:12px;min-height:44px;font-weight:700}
+#eugenGame #eugenResign{width:100%;margin:8px 0 2px;font-size:15px;cursor:pointer}
+#eugenGame #eugenResign[hidden]{display:none!important}
+#eugenGame #eugenUndo:disabled{opacity:.45}
 </style></head><script>
 /* Eugens Schach Arena v70: bestätigte Freundschaft nur zwischen live verbundenen Geräten. */
 (function(){
@@ -1803,7 +1808,8 @@ body{background:var(--arena62-bg)}
 <section class="rook-game" hidden="" id="eugenGame">
 <div class="v104-head"><span class="v104-eyebrow">EUGENS SCHACH ARENA · GEGEN COMPUTER</span><div class="v104-actions"><a class="course-return arena-native-back" id="backEugenLevels" href="?arenaReturn=spielen" role="button">← Zurück</a><div class="arena-v103-quick-actions"><button type="button" id="eugenUndo" aria-label="Letzten Zug gegen Computer zurücknehmen">↶ Zug zurück</button></div></div><h1 id="eugenTitle" class="v108-compact-title">Schach · Anfänger</h1><p class="intro v108-subtitle" id="v93EugenIntro">Du spielst Weiß · Computer Schwarz</p></div>
 <div class="rook-game-layout">
-<div class="v108-board-col"><div class="wood rook-board-frame"><div aria-label="Schachpartie gegen Eugen" class="board rook-board" id="eugenBoard" role="group"></div></div><div aria-label="Geschlagene Figuren" aria-live="polite" class="eugen-captures">
+<div class="v108-board-col"><div class="wood rook-board-frame"><div aria-label="Schachpartie gegen Eugen" class="board rook-board" id="eugenBoard" role="group"></div></div>
+<button type="button" id="eugenResign">🏳 Aufgeben</button><div aria-label="Geschlagene Figuren" aria-live="polite" class="eugen-captures">
 <div class="eugen-capture-group"><div class="eugen-capture-icons" id="eugenCapturedBlack"><span class="eugen-capture-empty">Noch keine Figuren</span></div></div>
 <div class="eugen-capture-group"><div class="eugen-capture-icons" id="eugenCapturedWhite"><span class="eugen-capture-empty">Noch keine Figuren</span></div></div>
 </div></div>
@@ -2564,9 +2570,28 @@ function egMove(m){
  egAssess();egDraw();
  historyAfterEugenMove(m);
 }
+function egResign(){
+ if(egGameOver||$('eugenGame').hidden||!confirm('Partie wirklich aufgeben? Der Computer gewinnt.'))return;
+ egGameOver=true;
+ clearTimeout(egTimer);egDisposeStockfish();egHidePromotion();egSelected=null;
+ const winner=egHuman==='w'?'Schwarz':'Weiß';
+ const result='Du hast aufgegeben. '+winner+' gewinnt.';
+ $('eugenHeadline').textContent='🏳 Eugen gewinnt';
+ $('eugenStatus').textContent=result;
+ $('eugenEngineStatus').textContent='Partie beendet.';
+ $('eugenUndo').disabled=true;
+ if(hCurrent){
+  hCurrent.result=result;hCurrent.playerSide=egHuman;
+  hWrite(HISTORY_CURRENT,hCurrent);hArchive(hCurrent);
+ }
+ egDraw();egReviewVisibility();
+}
+$('eugenResign').addEventListener('click',egResign);
 function egReviewVisibility(){
+ $('eugenResign').hidden=egGameOver;
+ if(!egGameOver)$('eugenUndo').disabled=false;
  const b=document.getElementById('eugenAnalyzeNow');
- if(b)b.hidden=!egGameOver;
+ if(b)b.hidden=!egGameOver||!egHistory.length;
 }
 function egAssess(){
  const side=egWhite?'w':'b',legal=egLegal(egBoard,side,egEP,egCastle),checked=egCheck(egBoard,side);
@@ -3109,7 +3134,7 @@ window.ArenaV161Presence=(()=>{
  $l('livePromotionCancel').onclick=()=>{promotion=null;$l('livePromotion').hidden=true;render()};
  $l('liveOfferDraw').onclick=()=>offerDraw(side);
  $l('liveDrawAccept').onclick=()=>answerDraw(side,true);$l('liveDrawDecline').onclick=()=>answerDraw(side,false);
- $l('liveResign').onclick=()=>{if(confirm('Möchtest du wirklich aufgeben?'))resign(side)};
+ $l('liveResign').onclick=()=>{if(connected&&!outcome&&confirm('Partie wirklich aufgeben? Dein Gegner gewinnt.'))resign(side)};
  $l('liveRematch').onclick=()=>offerRematch(side);
  $l('liveRematchAccept').onclick=()=>answerRematch(side,true);$l('liveRematchDecline').onclick=()=>answerRematch(side,false);
  updateInterval=setInterval(()=>{if($l('liveGame').hidden)return;pollServerClock();if(host()&&connected&&clockRunning&&!outcome){tick();if(!outcome&&Date.now()-snapshotReceivedAt>2500){snapshotReceivedAt=Date.now();sync()}}drawClocks()},250);
@@ -3196,9 +3221,9 @@ function hSAN(g,i){
 function hBoardFromFen(fen){let board={},rows=fen.split(' ')[0].split('/');for(let i=0;i<8;i++){let f=0;for(let c of rows[i]){if(/[1-8]/.test(c))f+=Number(c);else{board['abcdefgh'[f]+(8-i)]=c;f++}}}return board}
 function hPGN(g){
  let date=new Date(g.date).toISOString().slice(0,10).replace(/-/g,'.'),result=String(g.result||''),res=/Du hast Eugen besiegt|Weiß gewinnt/i.test(result)?'1-0':/Eugen hat gewonnen|Schwarz gewinnt/i.test(result)?'0-1':/remis|patt|unentschieden/i.test(result)?'1/2-1/2':'*';
- let names=g.mode==='live'?['Spieler Weiß','Spieler Schwarz']:['Spieler','Eugen'];
+ let names=g.mode==='live'?['Spieler Weiß','Spieler Schwarz']:g.playerSide==='b'?['Eugen','Spieler']:['Spieler','Eugen'];
  let level=({beginner:'Anfänger',intermediate:'Fortgeschrittene',expert:'Profi'})[g.mode]||'';
- const hdr=['[Event "Eugens Schach Arena"]','[Site "Netlify / lokal"]','[Date "'+date+'"]','[White "'+names[0]+'"]','[Black "'+names[1]+(level?' '+level:'')+'"]','[Result "'+res+'"]'];
+ const hdr=['[Event "Eugens Schach Arena"]','[Site "Netlify / lokal"]','[Date "'+date+'"]','[White "'+names[0]+(names[0]==='Eugen'&&level?' '+level:'')+'"]','[Black "'+names[1]+(names[1]==='Eugen'&&level?' '+level:'')+'"]','[Result "'+res+'"]'];
  let body=g.moves.map((m,i)=>(i%2===0?Math.floor(i/2)+1+'. ':'')+hSAN(g,i)).join(' ');
  return hdr.join('\n')+'\n\n'+body+' '+res+'\n'
 }
@@ -5850,7 +5875,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  function moveButton(button,icon,label){if(!button)return;actionBar.append(button);button.textContent='';const graphic=document.createElement('span');graphic.className='v125-icon';graphic.textContent=icon;const name=document.createElement('span');name.textContent=label;button.append(graphic,name)}
  moveButton(analysis,'🔎','Analyse');
  moveButton(byId('liveOfferDraw'),'🤝','Remis');
- moveButton(byId('liveResign'),'⚑','Aufgeben');
+ moveButton(byId('liveResign'),'🏳','Aufgeben');
  layout.append(actionBar);
  if(actions)layout.append(actions);
  const chat=byId('arenaChat');
