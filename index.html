@@ -1778,7 +1778,7 @@ body{background:var(--arena62-bg)}
 </div>
 <div class="wood history-board"><div aria-label="Gespeicherte Schachstellung" class="board" id="historyBoard" role="img"></div></div>
 </div>
-<div id="reviewControls"><button id="historyRunAnalysis" type="button">Analyse starten</button><button id="historyStopAnalysis" type="button" disabled>Analyse stoppen</button><output id="reviewPercent">0 %</output></div><div class="history-side">
+<div id="reviewControls"><button id="historyRunAnalysis" type="button">Analyse starten</button><button id="historyStopAnalysis" type="button" disabled>Analyse stoppen</button><output id="reviewPercent">0 %</output><button type="button" id="tryLine">♞ Varianten testen</button></div><div class="history-side">
 <div id="v96EvaluationCaption" class="v96-eval-caption" aria-live="off">⚖️ Stockfish-Bewertung · Analyse starten, um den Vorteil zu sehen.</div>
 <div class="v95-review-head"><strong id="historyPly">Startstellung</strong><button id="v95FlipHistory" class="secondary" type="button" aria-label="Schachbrett drehen">↻ Brett drehen</button></div>
 <div class="history-actions"><button id="historyFirst" type="button">⏮</button><button id="historyPrev" type="button">◀ Zurück</button><button id="historyNext" type="button">Weiter ▶</button><button id="historyLast" type="button">⏭</button></div>
@@ -7549,5 +7549,195 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){last='';update()}});
  window.addEventListener('pageshow',()=>{last='';update()});
  setTimeout(update,400);
+})();
+</script><style>
+#reviewControls #tryLine{grid-column:1/-1;background:#224865;color:#ffe1a0;border:1px solid #c59c5e;font-size:15px}
+#lines{box-sizing:border-box;width:min(96vw,550px);max-width:96vw;max-height:94vh;max-height:94dvh;padding:12px;margin:auto;background:#0d2035;color:#f5f8fc;border:1px solid #be9b63;border-radius:18px;overflow:auto;overscroll-behavior:contain;font:14px/1.35 system-ui}
+#lines:not([open]),#lines [hidden]{display:none!important}
+#lines::backdrop{background:#020a16dc}
+#lines .lr{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:6px 0}
+#lines button{min-width:0;width:auto;min-height:40px;padding:7px 9px;border-radius:10px;background:#1c3954;color:#ffe1a0;border:1px solid #50708e;font:bold 13px system-ui;cursor:pointer}
+#lines button:disabled{opacity:.42}
+#lines .lr button{flex:1}
+#lines #lineBoard{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:min(100%,52vh);width:min(100%,52dvh);aspect-ratio:1;margin:auto;touch-action:none;user-select:none;-webkit-touch-callout:none;overflow:hidden;border-radius:6px}
+#lines #lineBoard button{position:relative;display:grid;place-items:center;min-height:0;width:100%;height:100%;border:0;border-radius:0;padding:0;background:#f2deb9}
+#lines #lineBoard .dark{background:#b08359}
+#lines #lineBoard img{position:absolute;width:92%;height:92%;object-fit:contain;pointer-events:none;inset:4%}
+#lines #lineBoard .recent{box-shadow:inset 0 0 0 4px #ffda56}
+#lines #lineBoard .chosen{background:#84bd94}
+#lines #lineBoard .target:after{content:'';position:absolute;width:30%;height:30%;background:#116846bd;border-radius:50%}
+#lines #lineBoard .target:has(img):after{width:84%;height:84%;background:none;border:3px solid #116846}
+#lines #lineBoard small{position:absolute;left:2px;bottom:0;font:700 10px system-ui;color:#28180f;pointer-events:none}
+#lines #lineMoves{overflow-x:auto;white-space:nowrap;color:#c5d6e5;padding:4px 0}
+#lines #lineEval{color:#ffdc94;font-weight:bold;margin:6px 0}
+#lines #linePicks{display:grid;gap:4px;margin-top:6px}
+#lines #linePicks button{text-align:left;color:#e5eff9}
+#lines #linePicks button:first-child{background:#135145;border-color:#42b796}
+#lines #lineExit{flex:0 0 auto}
+</style>
+<dialog id="lines" aria-label="Varianten testen">
+<div class="lr"><strong id="lineTurn"></strong><button id="lineExit">Zur Partie ×</button></div>
+<div id="lineBoard"></div>
+<div id="lineMoves"></div>
+<div class="lr" id="linePromo" hidden></div>
+<div class="lr"><button id="lineUndo">← Zurück</button><button id="lineRedo">Weiter →</button><button id="lineReset">Anfang</button><button id="lineFlip" aria-label="Brett drehen">↻</button></div>
+<div id="lineEval" aria-live="polite"></div>
+<div id="lineHint"></div><div id="linePicks"></div>
+</dialog>
+<script>
+(()=>{
+ const by=id=>document.getElementById(id), modal=by('lines'), grid=by('lineBoard'), picks=by('linePicks'), promo=by('linePromo');
+ let path=[],at=0,flip=false,selected='',drag=null,engine=null,timer,active=null,broken=false;
+ const cache=new Map();
+ function position(fen,move=''){
+  const [,side,rights,ep,half,full]=fen.split(' '), board=hBoardFromFen(fen);
+  return {fen,move,board,side,rights: rights==='-'?'':rights,half:+half||0,full:+full||1,legal:egLegal(board,side,ep,rights)};
+ }
+ function advance(p,m){
+  const piece=p.board[m.from],taken=p.board[m.to],rights=egChangeCastle(p.rights,m,piece,taken);
+  const ep=m.double?m.from[0]+(p.side==='w'?'3':'6'):null;
+  const half=taken||piece.toLowerCase()==='p'?0:p.half+1;
+  return position(hFenFrom(egApply(p.board,m),p.side==='b',rights,ep,half,p.full+(p.side==='b'?1:0)),m.from+m.to+(m.promotion||''));
+ }
+ function play(m){
+  path.splice(at+1,Infinity,advance(path[at],m));at++;refresh();
+ }
+ function tap(s){
+  const p=path[at],m=p.legal.find(x=>x.from===selected&&x.to===s);
+  if(m){
+   if(!m.promotion)return play(m);
+   promo.replaceChildren();promo.hidden=false;
+   for(const [code,label] of Object.entries({q:'Dame',r:'Turm',b:'Läufer',n:'Springer'})){
+    const b=document.createElement('button');b.textContent=label;b.onclick=()=>play({...m,promotion:code});promo.append(b);
+   }
+   return;
+  }
+  selected=selected!==s&&p.board[s]&&egSide(p.board[s])===p.side?s:'';
+  promo.hidden=true;highlight();
+ }
+ function highlight(){
+  for(const b of grid.children){
+   b.classList.toggle('chosen',b.dataset.s===selected);
+   b.classList.toggle('target',path[at].legal.some(m=>m.from===selected&&m.to===b.dataset.s));
+  }
+ }
+ function paint(){
+  const p=path[at];grid.replaceChildren();
+  for(let i=0;i<64;i++){
+   const j=flip?63-i:i,f=j%8,r=8-Math.floor(j/8),s='abcdefgh'[f]+r;
+   const b=document.createElement('button');b.dataset.s=s;b.setAttribute('aria-label',s+' '+(p.board[s]||''));
+   if((f+r)%2)b.className='dark';
+   if(p.move.slice(0,2)===s||p.move.slice(2,4)===s)b.classList.add('recent');
+   if(p.board[s])b.innerHTML=figure(p.board[s]);
+   if(i%8===0||i>=56){const label=document.createElement('small');label.textContent=(i%8===0?r:'')+(i>=56?s[0]:'');b.append(label)}
+   grid.append(b);
+  }
+  highlight();
+ }
+ grid.onpointerdown=e=>{
+  const b=e.target.closest('button');if(!b||!e.isPrimary||e.button!==0)return;
+  drag={b,x:e.clientX,y:e.clientY,img:b.querySelector('img')};grid.setPointerCapture(e.pointerId);
+ };
+ grid.onpointermove=e=>{
+  if(!drag||!e.isPrimary||!drag.img)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(Math.hypot(dx,dy)>7){drag.img.style.zIndex=5;drag.img.style.transform='translate('+dx+'px,'+dy+'px)'}
+ };
+ grid.onpointercancel=()=>{drag=null;paint()};
+ grid.onpointerup=e=>{
+  if(!drag||!e.isPrimary)return;
+  const start=drag.b.dataset.s,end=document.elementFromPoint(e.clientX,e.clientY)?.closest('#lineBoard button')?.dataset.s;
+  if(drag.img){drag.img.style.transform='';drag.img.style.zIndex=''}
+  drag=null;if(!end)return;
+  if(start!==end){selected=start;highlight()}
+  tap(end);
+ };
+ grid.onclick=e=>{if(e.detail===0&&e.target.closest('button'))tap(e.target.closest('button').dataset.s)};
+ function refresh(){
+  drag=null;selected='';promo.hidden=true;paint();
+  const p=path[at],check=egCheck(p.board,p.side);
+  by('lineTurn').textContent=(p.side==='w'?'Weiß':'Schwarz')+' am Zug'+(check?' · Schach':'');
+  by('lineUndo').disabled=!at;by('lineRedo').disabled=at===path.length-1;
+  const trail=by('lineMoves');trail.textContent=at?path.slice(1,at+1).map((v,i)=>path[i].full+(path[i].side==='w'?'. ':'… ')+hPrettyMove(v.move)).join('  '):'Figur und Zielfeld antippen oder ziehen.';
+  trail.scrollLeft=trail.scrollWidth;
+  show();pump();
+ }
+ function fmt(a){
+  if(a.mate)return 'Matt für '+(a.value>0?'Weiß':'Schwarz')+' in '+Math.abs(a.value);
+  return (a.value>0?'+':'')+(a.value/100).toFixed(2).replace('.',',');
+ }
+ function show(){
+  const p=path[at],rows=cache.get(p.fen),cur=rows?.[0],prev=at?cache.get(path[at-1].fen)?.[0]:null;
+  const ev=by('lineEval'),hint=by('lineHint');picks.replaceChildren();
+  ev.textContent=cur?'Für Weiß: '+fmt(cur):'Stockfish rechnet …';
+  if(cur&&prev&&!cur.mate&&!prev.mate)ev.textContent+='  ·  Änderung '+fmt({value:cur.value-prev.value});
+  if(!p.legal.length){
+   ev.textContent=egCheck(p.board,p.side)?'Schachmatt · '+(p.side==='w'?'Schwarz':'Weiß')+' gewinnt':'Patt · Remis';
+   hint.textContent='Mit „Zurück“ eine andere Variante testen.';return;
+  }
+  hint.textContent='Plus für Weiß, Minus für Schwarz. Vorschlag antippen zum Spielen.';
+  if(!cur){
+   if(broken){
+    ev.textContent='Stockfish nicht erreichbar. Freies Spielen bleibt möglich.';
+    const retry=document.createElement('button');retry.textContent='Erneut versuchen';retry.onclick=()=>{broken=false;show();pump()};picks.append(retry);
+   }
+   return;
+  }
+  for(const [i,row] of rows.entries()){
+   const u=row.pv[0],m=p.legal.find(m=>m.from+m.to===u.slice(0,4));if(!m)continue;
+   const b=document.createElement('button');
+   b.textContent=(i===0?'★ ':i+1+'. ')+row.pv.slice(0,3).map(hPrettyMove).join('  ·  ')+'   ('+fmt(row)+')';
+   b.onclick=()=>play(m.promotion?{...m,promotion:u[4]||'q'}:m);picks.append(b);
+  }
+ }
+ function dispose(){
+  clearTimeout(timer);if(engine)engine.terminate();engine=null;active=null;
+ }
+ function fail(){dispose();broken=true;if(modal.open)show()}
+ function pump(){
+  if(!modal.open||broken||active)return;
+  const p=[path[at-1],path[at]].find(p=>p&&p.legal.length&&!cache.has(p.fen));
+  if(!p)return;
+  active={p,rows:new Map()};timer=setTimeout(fail,18000);
+  try{
+   if(engine)return search();
+   const url=URL.createObjectURL(new Blob(['importScripts('+JSON.stringify(egStockfishURL)+');'],{type:'text/javascript'}));
+   try{engine=new Worker(url)}finally{URL.revokeObjectURL(url)}
+   const w=engine;
+   w.onerror=()=>{if(engine===w)fail()};
+   w.onmessage=e=>{
+    if(engine!==w||!active)return;
+    const line=String(e.data).trim();
+    if(line==='uciok'){w.postMessage('setoption name MultiPV value 3');w.postMessage('isready');return}
+    if(line==='readyok'){search();return}
+    const score=line.match(/\bscore (cp|mate) (-?\d+)/),pv=line.match(/\bpv (.+)/);
+    if(score&&pv&&!/upperbound|lowerbound/.test(line)){
+     const moves=pv[1].split(/\s+/).filter(x=>/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(x));
+     if(moves.length)active.rows.set(Number(line.match(/multipv (\d+)/)?.[1]||1),{value:Number(score[2])*(active.p.side==='w'?1:-1),mate:score[1]==='mate',pv:moves});
+    }
+    if(line.startsWith('bestmove ')){
+     if(!active.rows.has(1))return fail();
+     const rows=[1,2,3].map(i=>active.rows.get(i)).filter(Boolean);
+     cache.set(active.p.fen,rows);clearTimeout(timer);active=null;show();pump();
+    }
+   };
+   w.postMessage('uci');
+  }catch{fail()}
+ }
+ function search(){
+  engine.postMessage('position fen '+active.p.fen);
+  engine.postMessage('go movetime 850');
+ }
+ by('tryLine').onclick=()=>{
+  const fen=hReview?.frames?.[hIndex];if(!fen)return;
+  cache.clear();broken=false;path=[position(fen)];at=0;flip=hReviewSide==='b';
+  modal.showModal();modal.scrollTop=0;refresh();
+ };
+ by('lineUndo').onclick=()=>{if(at){at--;refresh()}};
+ by('lineRedo').onclick=()=>{if(at+1<path.length){at++;refresh()}};
+ by('lineReset').onclick=()=>{at=0;refresh()};
+ by('lineFlip').onclick=()=>{flip=!flip;paint()};
+ by('lineExit').onclick=()=>modal.close();
+ modal.onclose=()=>{dispose();path=[];cache.clear()};
 })();
 </script></body></html>
