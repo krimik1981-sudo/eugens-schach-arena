@@ -3236,7 +3236,7 @@ function hBoardAt(index){let fen=hReview.frames[index]||hReview.frames[0],board=
 function hPrettyMove(uci){return uci.slice(0,2)+'–'+uci.slice(2,4)+(uci.length>4?'='+({q:'D',r:'T',b:'L',n:'S'}[uci[4]]||uci[4]):'')}
 function hPaint(){if(!hReview)return;hIndex=Math.max(0,Math.min(hIndex,hReview.moves.length));let b=hBoardAt(hIndex),el=H('historyBoard');el.replaceChildren();let last=hIndex?hReview.moves[hIndex-1]:'';for(let vr=8;vr>=1;vr--)for(let vf=0;vf<8;vf++){let r=hReviewSide==='b'?9-vr:vr,f=hReviewSide==='b'?7-vf:vf,sq='abcdefgh'[f]+r,cell=document.createElement('span');cell.className='sq '+((f+r)%2?'light':'dark');cell.dataset.s=sq;cell.setAttribute('aria-label',sq);if(last&&(sq===last.slice(0,2)||sq===last.slice(2,4)))cell.style.boxShadow='inset 0 0 0 3px #f5cc59a6';if(b[sq])cell.innerHTML=figure(b[sq]);el.appendChild(cell)}
  H('historyPly').textContent=hIndex?'Zug '+Math.ceil(hIndex/2)+(hIndex%2?' · Weiß':' · Schwarz')+' · '+hPrettyMove(last):'Startstellung';let moves=H('historyMoves');moves.replaceChildren();hReview.moves.forEach((m,i)=>{let button=document.createElement('button');button.type='button';button.className=hIndex===i+1?'active':'';button.textContent=(i%2===0?(Math.floor(i/2)+1)+'. ':'')+hPrettyMove(m);button.onclick=()=>{hIndex=i+1;hPaint()};moves.appendChild(button)});let note=H('historyMoveNote');if(!hIndex)note.textContent='Startstellung – wähle einen Zug, um ihn zu prüfen.';else if(hAnalysis[hIndex-1]){let a=hAnalysis[hIndex-1];note.textContent=a.text+(a.best?' · Empfehlung: '+hPrettyMove(a.best):'')}else note.textContent='Für diesen Zug liegt noch keine Analyse vor.';
- H('historyAnalysis').textContent=hIndex&&hAnalysis[hIndex-1]&&hAnalysis[hIndex-1].whiteScore!=null?'Bewertung nach dem Zug: '+(hAnalysis[hIndex-1].whiteScore/100).toFixed(2)+' Bauerneinheiten (positiv = besser für Weiß).':'' }
+ }
 document.getElementById('v95FlipHistory')?.addEventListener('click',()=>{if(!hReview)return;hReviewSide=hReviewSide==='w'?'b':'w';try{localStorage.setItem(hV95SideKey(hReview),hReviewSide)}catch(_){}hPaint()});
 function hDownload(name,contents,mime){const url=URL.createObjectURL(new Blob([contents],{type:mime}));let a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function hSAN(g,i){
@@ -3268,7 +3268,7 @@ function hPGN(g){
  return hdr.join('\n')+'\n\n'+body+' '+res+'\n'
 }
 function hCancelAnalysis(){hCancel++;H('historyRunAnalysis').disabled=false;H('historyStopAnalysis').disabled=true;if(hWorker){try{hWorker.terminate()}catch(e){}hWorker=null}if(hWorkerUrl){URL.revokeObjectURL(hWorkerUrl);hWorkerUrl=null}}
-function hAnalyzeFen(fen,worker,run){return new Promise((resolve,reject)=>{let score=null,best='',done=false;const finish=(err,val)=>{if(done)return;done=true;clearTimeout(timeout);worker.removeEventListener('message',onmsg);worker.removeEventListener('error',onerror);if(err)reject(err);else resolve(val)};const onerror=()=>finish(new Error('Stockfish konnte nicht geladen werden'));function onmsg(evt){let line=String(evt.data||'');let sm=line.match(/score (cp|mate) (-?\d+)/);if(sm){let val=Number(sm[2]);score=sm[1]==='mate'?(val>0?20000:-20000):val}if(line.startsWith('bestmove ')){best=line.split(/\s+/)[1]||'';let stm=fen.split(' ')[1];finish(null,{scoreWhite:score==null?null:(stm==='w'?score:-score),best})}}worker.addEventListener('message',onmsg);worker.addEventListener('error',onerror);let timeout=setTimeout(()=>finish(new Error('Engine-Antwort zu langsam')),28000);try{worker.postMessage('position fen '+fen);worker.postMessage('go movetime 450')}catch(e){finish(e)}})}
+function hAnalyzeFen(fen,worker,run){return new Promise((resolve,reject)=>{let mate=null,score=null,best='',done=false;const finish=(err,val)=>{if(done)return;done=true;clearTimeout(timeout);worker.removeEventListener('message',onmsg);worker.removeEventListener('error',onerror);if(err)reject(err);else resolve(val)};const onerror=()=>finish(new Error('Stockfish konnte nicht geladen werden'));function onmsg(evt){let line=String(evt.data||'');let sm=line.match(/score (cp|mate) (-?\d+)/);if(sm&&!/upperbound|lowerbound/.test(line)){let val=Number(sm[2]);mate=sm[1]==='mate'?Math.abs(val):null;score=sm[1]==='mate'?(val>0?20000:-20000):val}if(line.startsWith('bestmove ')){best=line.split(/\s+/)[1]||'';let stm=fen.split(' ')[1];finish(null,{mate,scoreWhite:score==null?null:(stm==='w'?score:-score),best})}}worker.addEventListener('message',onmsg);worker.addEventListener('error',onerror);let timeout=setTimeout(()=>finish(new Error('Engine-Antwort zu langsam')),28000);try{worker.postMessage('position fen '+fen);worker.postMessage('go movetime 450')}catch(e){finish(e)}})}
 function hDrawEvaluation(){const el=H('historyGraph');if(!el)return;const vals=hAnalysis.map(a=>a&&Number.isFinite(a.whiteScore)?Math.max(-800,Math.min(800,a.whiteScore)):null);if(!vals.length||vals.every(v=>v===null)){el.textContent='Noch keine Bewertungsdaten.';return}let counts={good:0,inaccuracy:0,mistake:0,blunder:0};hAnalysis.forEach(a=>{if(!a)return;let t=a.text||'';if(t.includes('Grober Fehler'))counts.blunder++;else if(t.includes('Ungenauigkeit'))counts.inaccuracy++;else if(t.includes('Fehler'))counts.mistake++;else counts.good++});let pts=vals.map((v,i)=>v===null?'':(12+(i/(Math.max(1,vals.length-1)))*676).toFixed(1)+','+(92-v/800*77).toFixed(1)).filter(Boolean).join(' ');el.innerHTML='<h3>📊 Bewertungsverlauf</h3><p>Positive Werte: Vorteil Weiß · Negative Werte: Vorteil Schwarz</p><svg viewBox="0 0 700 190" role="img" aria-label="Stockfish-Bewertung im Partieverlauf" style="width:100%;background:#142338;border-radius:12px"><line x1="12" y1="92" x2="688" y2="92" stroke="#cbd5e1" stroke-dasharray="5 5"/><polyline fill="none" stroke="#66d9ef" stroke-width="3" points="'+pts+'"/></svg><p>✅ Gute/beste Züge: '+counts.good+' · ⚠️ Ungenauigkeiten: '+counts.inaccuracy+' · ❌ Fehler: '+counts.mistake+' · ❗ Grobe Fehler: '+counts.blunder+'</p><small>Bewertungen sind Näherungswerte bei kurzer Rechenzeit. Keine Lichess-Genauigkeitsprozentzahl.</small>'}
 /* v91: resumable, failure-tolerant post-game Stockfish analysis.
    Not a server-side Lichess analysis: this engine runs locally in a Web Worker. */
@@ -3324,7 +3324,7 @@ function hV91Format(i,game,before,after){
  const best=before?.best&&before.best!=='(none)'?before.best:'';
  const played=game.moves[i];
  const cat=diff==null?'Nicht vollständig bewertet':best===played?'Bester Zug':diff<75?'Guter Zug':diff<170?'Ungenauigkeit':diff<320?'Fehler':'Grober Fehler';
- return {best,nextBest:(after?.best&&after.best!=='(none)'?after.best:''),whiteScore:after?.scoreWhite??null,drop:diff,text:(white?'Weiß':'Schwarz')+': '+cat+(diff!=null?' ('+Math.round(Math.max(0,diff))+' Centipawns Unterschied)':'')};
+ return {best,nextBest:(after?.best&&after.best!=='(none)'?after.best:''),mate:after?.mate??null,whiteScore:after?.scoreWhite??null,drop:diff,text:(white?'Weiß':'Schwarz')+': '+cat+(diff!=null?' ('+Math.round(Math.max(0,diff))+' Centipawns Unterschied)':'')};
 }
 async function hAnalyze(){
  if(!hReview)return;
@@ -5400,29 +5400,18 @@ document.addEventListener('DOMContentLoaded',()=>{
 #historyView .v96-eval-wrap[data-unknown="true"] .v96-eval-white{background:linear-gradient(90deg,#667688,#97a6b7 55%,#c3ceda)}
 @media(max-width:650px){#historyView .v96-board-area{gap:5px}#historyView .v96-eval-wrap{flex-basis:26px;gap:4px}#historyView .v96-eval-track{width:20px;border-radius:7px}#historyView .v96-eval-label{font-size:8px}}
 @media(prefers-reduced-motion:reduce){#historyView .v96-eval-white{transition:none}}
+#historyView #historyReview .v96-eval-wrap[data-flip="true"] #v96WhiteLabel{order:-1}
+#historyView #historyReview .v96-eval-wrap[data-flip="true"] #v96BlackLabel{order:1}
+#historyView #historyReview .v96-eval-wrap[data-flip="true"] #v96EvalBar{transform:rotate(180deg)}
+#historyView #historyReview .v96-eval-wrap[data-unknown="true"] #v96EvalBar{background:repeating-linear-gradient(135deg,#40526a 0 5px,#566a81 5px 10px)!important}
+#historyView #historyReview .v96-eval-wrap[data-unknown="true"] #v96EvalBar>*{visibility:hidden!important}
+#historyView #historyReview.training .v96-board-area .v96-eval-wrap{opacity:0!important}
+#historyView #historyReview #v96EvalWhite{border:0!important;box-shadow:inset 0 2px #d7b473}
+@media(prefers-reduced-motion:no-preference){#historyView #historyReview #v96EvalWhite{transition:height .19s ease-out}}
 </style>
 <script id="v96-evaluation-meter-code">
 (function(){
- const oldPaint=hPaint,oldOpen=hOpen;
- function update(){
-   const bar=document.getElementById('v96EvalBar'),white=document.getElementById('v96EvalWhite'),caption=document.getElementById('v96EvaluationCaption');
-   if(!bar||!white||!caption||!hReview)return;
-   // Evaluation entries are for the position AFTER their move. Index 0 is the starting FEN.
-   let a=hIndex>0?hAnalysis[hIndex-1]:null;
-   // The first position can use Stockfish's before-move evaluation when available, but not a later score.
-   let cp=a&&!a.skipped&&Number.isFinite(a.whiteScore)?a.whiteScore:null;
-   const known=cp!==null;
-   // Smooth, bounded visual score: 0 cp = 50/50; +200 cp favors white, -200 favors black.
-   const whiteShare=known?50+50*(2/Math.PI)*Math.atan(cp/180):50;
-   white.style.height=whiteShare.toFixed(2)+'%';
-   bar.parentElement.dataset.unknown=String(!known);
-   bar.setAttribute('aria-valuenow',String(Math.round(whiteShare)));
-   const score=known?(cp>0?'+':'')+(cp/100).toFixed(2):'–';
-   bar.setAttribute('aria-valuetext',known?'Stockfish '+score+', '+(Math.abs(cp)<35?'ungefähr ausgeglichen':cp>0?'Vorteil Weiß':'Vorteil Schwarz'):'Noch keine Bewertung');
-   let status=!known?'Noch keine Bewertung für diesen Zug':Math.abs(cp)<35?'Ungefähr ausgeglichen':cp>0?'Vorteil Weiß':'Vorteil Schwarz';
-   caption.textContent='⚖️ '+status+' · '+score+' Bauern';
- }
- hPaint=function(){oldPaint();update()};
+ const oldOpen=hOpen;
  hOpen=function(game){oldOpen(game);if(typeof hV91Load==='function'){const cached=hV91Load(hReview);if(cached.length){hAnalysis=cached;hPaint()}}};
 })();
 </script>
@@ -7954,6 +7943,36 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
   if(a.mate)return 'Matt für '+(a.value>0?'Weiß':'Schwarz')+' in '+Math.abs(a.value);
   return (a.value>0?'+':'')+(a.value/100).toFixed(2).replace('.',',');
  }
+ function renderMeter(p,cur,prev){
+  const bar=by('v96EvalBar'),wrap=bar.parentElement,fill=by('v96EvalWhite');
+  const saved=p.ply>0?hAnalysis[p.ply-1]:null;
+  const cp=saved&&!saved.skipped&&Number.isFinite(saved.whiteScore)?saved.whiteScore:null;
+  const terminal=p.legal.length===0;
+  const mate=terminal?egCheck(p.board,p.side):cur?cur.mate:Math.abs(cp)===20000;
+  const distance=cur?Math.abs(cur.value):saved?.mate;
+  const value=terminal?(mate?(p.side==='w'?-1:1):0):cur?cur.value:cp;
+  const known=Number.isFinite(value),leader=value>0?'Weiß':'Schwarz';
+  const share=mate?(value>0?100:0):50+100/Math.PI*Math.atan(value/180);
+  let label,caption;
+  if(!known)label=caption=!enabled?'Analyse pausiert':broken?'Keine Bewertung verfügbar':'Stockfish rechnet …';
+  else if(terminal)label=caption=mate?'Schachmatt · '+leader+' gewinnt':'Patt · Remis';
+  else if(mate)label=caption='Matt für '+leader+(distance?' in '+distance:'');
+  else{
+   label=fmt({value});
+   caption=(Math.abs(value)<35?'Ungefähr ausgeglichen':'Vorteil '+leader)+' · '+label+' Bauern';
+   if(cur&&prev&&!prev.mate)label+='  ·  Δ '+fmt({value:value-prev.value});
+  }
+  wrap.dataset.flip=String(flip);wrap.dataset.unknown=String(!known);
+  wrap.title=caption;
+  if(known){
+   fill.style.height=share+'%';
+   bar.setAttribute('aria-valuenow',String(Math.round(share)));
+  }else bar.removeAttribute('aria-valuenow');
+  bar.setAttribute('aria-valuetext',caption);
+  by('lineEval').textContent=label;
+  by('v96EvaluationCaption').textContent='⚖️ '+caption;
+  by('historyAnalysis').textContent=known&&!terminal&&!mate?'Plus für Weiß · Minus für Schwarz':'';
+ }
  function show(){if(drill)return;summary();
   if(!path.length)return;
   const p=path[at],rows=cache.get(p.fen),cur=rows?.[0],prev=at?cache.get(path[at-1].fen)?.[0]:null;
@@ -7962,22 +7981,16 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
   if(mistake&&by('v92ShowArrows').checked)window.drawReviewArrow(game.moves[p.ply],true);
   const best=mistake?hAnalysis[p.ply].best:cur?.pv?.[0]||(p.ply!=null?(hAnalysis[p.ply]?.best||hAnalysis[p.ply-1]?.nextBest):'');
   if(best&&by('v92ShowArrows').checked&&p.legal.some(m=>m.from+m.to===best.slice(0,4)))window.drawReviewArrow(best);
-  const bar=by('v96EvalBar'),score=!p.legal.length?(egCheck(p.board,p.side)?(p.side==='w'?-20000:20000):0):cur?.mate?Math.sign(cur.value)*20000:cur?.value??(p.ply!=null?hAnalysis[p.ply-1]?.whiteScore:null);
-  const share=50+100/Math.PI*Math.atan((score||0)/180);
-  by('v96EvalWhite').style.height=share+'%';bar.parentElement.dataset.unknown=String(score==null);
-  bar.setAttribute('aria-valuenow',String(Math.round(share)));bar.setAttribute('aria-valuetext',cur?fmt(cur):'–');
-  const ev=by('lineEval'),hint=by('lineHint');picks.replaceChildren();
-  ev.textContent=cur?fmt(cur):score!=null?fmt({value:score}):enabled?'Stockfish …':'Pause';
-  if(cur&&prev&&!cur.mate&&!prev.mate)ev.textContent+='  ·  Δ '+fmt({value:cur.value-prev.value});
+  renderMeter(p,cur,prev);
+  const hint=by('lineHint');picks.replaceChildren();
   if(!p.legal.length){
-   ev.textContent=egCheck(p.board,p.side)?'Schachmatt · '+(p.side==='w'?'Schwarz':'Weiß')+' gewinnt':'Patt · Remis';
    hint.textContent='Mit „Zurück“ eine andere Variante testen.';return;
   }
   hint.textContent='';
   if(!cur){
    if(!enabled)return;
    if(broken){
-    ev.textContent='Stockfish nicht erreichbar. Freies Spielen bleibt möglich.';
+    hint.textContent='Stockfish nicht erreichbar. Freies Spielen bleibt möglich.';
     const retry=document.createElement('button');retry.textContent='Erneut versuchen';retry.onclick=()=>{broken=false;show();pump()};picks.append(retry);
    }
    return;
