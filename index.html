@@ -1185,6 +1185,17 @@ body{background:var(--arena62-bg)}
 #eugenGame #eugenResign{width:100%;margin:8px 0 2px;font-size:15px;cursor:pointer}
 #eugenGame #eugenResign[hidden]{display:none!important}
 #eugenGame #eugenUndo:disabled{opacity:.45}
+</style><style>
+#v150OnlineStats #chessProgress{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px;margin:12px 0}
+#v150OnlineStats #chessProgress[hidden]{display:none!important}
+#chessProgress .cpCard{min-width:0;padding:14px;background:#10273d;border:1px solid #37526a;border-radius:15px;line-height:1.45;font-size:14px}
+#chessProgress .cpCard h3{margin:0 0 8px;color:#ffdd9e;font-size:16px}
+#chessProgress small{display:block;color:#b8cce0;font-size:12px;line-height:1.45;margin-top:7px}
+#chessProgress .cpStat{font-size:23px;font-weight:800;color:#86e5c4;margin:5px 0}
+#chessProgress .cpPair{display:flex;justify-content:space-between;gap:6px;padding:4px 0}
+#chessProgress svg{width:100%;display:block;margin:6px 0}
+#chessProgress .cpBar{height:5px;background:#304b63;border-radius:6px;overflow:hidden}
+#chessProgress .cpBar div{background:#e8ae67;height:100%}
 </style></head><script>
 /* Eugens Schach Arena v70: bestätigte Freundschaft nur zwischen live verbundenen Geräten. */
 (function(){
@@ -1575,10 +1586,14 @@ body{background:var(--arena62-bg)}
 </div>
 <div class="arena-page" data-panel="statistik" hidden="">
 <section id="v150OnlineStats" style="max-width:1000px;margin:18px auto;padding:14px;color:#eaf1ff">
-<h2>🏆 Online-Statistik &amp; Partienverlauf</h2>
-<p>Nur Online-Partien gegen Menschen.</p>
+<h2>🏆 Meine Statistik</h2>
+
 <div class="v150-actions"><button type="button" id="v150Chess" class="v150-selected">♟ Schach</button><button type="button" id="v150Dame">⚫ Dame</button><button type="button" id="v150Refresh">↻ Aktualisieren</button></div>
-<div id="v150Message" role="status" aria-live="polite">Online-Ergebnisse werden geladen …</div>
+<section id="chessProgress" aria-label="Meine Schachstatistik">
+<div class="cpCard"><h3>Arena-Elo · Online</h3><div id="cpRating" aria-live="polite"></div><small>Start 1200 · K = 32 · Nur beidseitig bestätigte Schachpartien. Interne Wertung, keine FIDE-Elo.</small></div>
+<div class="cpCard"><h3>Gegen den Computer</h3><div id="cpBot"></div></div>
+<div class="cpCard"><h3>Meine Fehler im Schach</h3><div id="cpErrors"></div><small>Eigene Züge aus dem lokalen Archiv dieses Browsers. Bei älteren Online-Partien kann die gespeicherte Farbe abweichen.</small></div>
+</section><div id="v150Message" role="status" aria-live="polite">Online-Ergebnisse werden geladen …</div>
 <div class="v150-summary"><div>Partien<strong id="v150Total">–</strong></div><div>Siege<strong id="v150Wins">–</strong></div><div>Niederlagen<strong id="v150Losses">–</strong></div><div>Remis<strong id="v150Draws">–</strong></div><div>Gewinnquote<strong id="v150Rate">–</strong></div></div>
 <div class="v150-panels"><section><h3>👥 Bilanz gegen Freunde</h3><div id="v150Friends"></div></section><section><h3>📜 Abgeschlossene Partien</h3><div id="v150History"></div></section></div>
 <p style="opacity:.75;font-size:13px">Gezählt werden nur von beiden Spielern bestätigte Online-Partien.</p>
@@ -6419,13 +6434,71 @@ const root=document.getElementById('v150OnlineStats');if(!root)return;
 const el=x=>document.getElementById(x);let game='chess',history=[],balance=[];
 const token=()=>{try{return localStorage.getItem('arena71_token')||''}catch(_){return ''}};
 function line(target,name,detail,right){const wrap=document.createElement('div');wrap.className='v150-item';const left=document.createElement('div');const label=document.createElement('div');label.textContent=name;const sub=document.createElement('div');sub.className='v150-sub';sub.textContent=detail;left.append(label,sub);const result=document.createElement('strong');result.textContent=right;wrap.append(left,result);target.append(wrap)}
-function render(){el('v150Chess').classList.toggle('v150-selected',game==='chess');el('v150Dame').classList.toggle('v150-selected',game==='dame');const hs=history.filter(x=>x.game===game);const bs=balance.filter(x=>x.game===game);const wins=hs.filter(x=>x.result==='win').length,losses=hs.filter(x=>x.result==='loss').length,draws=hs.filter(x=>x.result==='draw').length;
+function render(){el('chessProgress').hidden=game!=='chess';el('v150Chess').classList.toggle('v150-selected',game==='chess');el('v150Dame').classList.toggle('v150-selected',game==='dame');const hs=history.filter(x=>x.game===game);const bs=balance.filter(x=>x.game===game);const wins=hs.filter(x=>x.result==='win').length,losses=hs.filter(x=>x.result==='loss').length,draws=hs.filter(x=>x.result==='draw').length;
 const totals=[hs.length,wins,losses,draws,hs.length?Math.round((wins+draws/2)/hs.length*100)+' %':'–'];['Total','Wins','Losses','Draws','Rate'].forEach((k,i)=>el('v150'+k).textContent=totals[i]);
 const friends=el('v150Friends'),hist=el('v150History');friends.replaceChildren();hist.replaceChildren();if(!bs.length)friends.textContent='Noch keine bestätigten Ergebnisse gegen Freunde.';else for(const r of bs)line(friends,String(r.name||'Spieler'),`${r.wins||0} Siege · ${r.losses||0} Niederlagen · ${r.draws||0} Remis`,String((r.wins||0)+(r.losses||0)+(r.draws||0))+' Partien');
 if(!hs.length)hist.textContent='Noch keine beidseitig bestätigten Online-Partien.';else for(const r of hs){const date=new Date(r.date);line(hist,String(r.opponent||'Spieler'),Number.isFinite(date.getTime())?date.toLocaleString('de-DE'):'Datum unbekannt',r.result==='win'?'🏆 Sieg':r.result==='loss'?'Niederlage':'🤝 Remis')}
 }
 async function api(path){const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},body:'{}'});const body=await response.json();if(!response.ok)throw Error(body.error||'HTTP '+response.status);return body}
-async function refresh(){if(!token()){el('v150Message').textContent='Bitte zuerst unter Profil mit deinem Serverkonto anmelden.';history=[];balance=[];render();return}el('v150Message').textContent='Online-Ergebnisse werden geladen …';try{const [h,b]=await Promise.all([api('/api/bilanz/history'),api('/api/bilanz/list')]);history=Array.isArray(h.items)?h.items:[];balance=Array.isArray(b.items)?b.items:[];el('v150Message').textContent='Nur Online-Partien gegen Menschen · gespeichert in Supabase';render()}catch(e){el('v150Message').textContent='Online-Statistik konnte nicht geladen werden: '+e.message;history=[];balance=[];render()}}
+function localChessStats(games){
+ const bot={win:0,loss:0,draw:0},errors=[0,0,0],pieces={},accuracy=[];
+ let moves=0,analyzed=0;
+ for(const g of games.slice().sort((a,b)=>a.date-b.date)){
+  if(!g?.moves?.length||!Array.isArray(g.frames)||!['w','b'].includes(g.playerSide))continue;
+  const result=g.result||'';
+  if(!result||/Laufend/i.test(result))continue;
+  if(g.mode!=='live'){
+   if(/Du hast Eugen besiegt/i.test(result))bot.win++;
+   else if(/Eugen hat gewonnen|Du hast aufgegeben/i.test(result))bot.loss++;
+   else if(/Remis|Patt|unentschieden/i.test(result))bot.draw++;
+   else if(/Weiß gewinnt|Schwarz gewinnt/i.test(result))bot[/Weiß gewinnt/i.test(result)===(g.playerSide==='w')?'win':'loss']++;
+  }
+  let sum=0,count=0;
+  hV91Load(g).forEach((a,i)=>{
+   const fen=g.frames[i];
+   if(!a||a.skipped||!Number.isFinite(a.drop)||typeof fen!=='string'||fen.split(' ')[1]!==g.playerSide)return;
+   count++;moves++;sum+=100*Math.exp(-Math.max(0,a.drop)/210);
+   if(a.drop<75||a.best===g.moves[i])return;
+   errors[a.drop>=320?2:a.drop>=170?1:0]++;
+   const piece=hBoardFromFen(fen)[String(g.moves[i]).slice(0,2)]?.toLowerCase();
+   if(piece)pieces[piece]=(pieces[piece]||0)+1;
+  });
+  if(count){analyzed++;if(g.mode!=='live')accuracy.push(Math.round(sum/count))}
+ }
+ return {bot,errors,pieces,accuracy,moves,analyzed};
+}
+function pair(label,value){return '<div class="cpPair"><span>'+label+'</span><b>'+value+'</b></div>'}
+function plot(values,label,unit=''){
+ if(values.length<2)return '<small>Verlauf ab zwei Partien.</small>';
+ const lo=Math.min(...values),hi=Math.max(...values);
+ const pts=values.map((v,i)=>[8+284*i/(values.length-1),lo===hi?43:75-64*(v-lo)/(hi-lo)]);
+ const last=pts[pts.length-1],change=values.at(-1)-values[0];
+ return '<svg viewBox="0 0 300 86" role="img" aria-label="'+label+'"><path stroke="#37526a" d="M8 11H292 M8 43H292 M8 75H292"/><polyline fill="none" stroke="#77dfc4" stroke-width="3" stroke-linejoin="round" points="'+pts.join(' ')+'"/><circle fill="#ffda97" cx="'+last[0]+'" cy="'+last[1]+'" r="4"/></svg>'+pair(values[0]+unit+' → '+values.at(-1)+unit,(change>0?'+':'')+change+(unit?' Pp.':''));
+}
+function showLocal(){
+ const {bot,errors,pieces,accuracy,moves,analyzed}=localChessStats(hGames);
+ const n=bot.win+bot.loss+bot.draw;
+ el('cpBot').innerHTML=n?'<div class="cpStat">'+Math.round(100*bot.win/n)+' % Siege</div>'+pair(n+' Partien',bot.win+' S · '+bot.draw+' R · '+bot.loss+' N')+(accuracy.length?'<small>Geschätzte Genauigkeit · '+accuracy.length+' analysierte Partien</small>'+plot(accuracy,'Genauigkeit gegen den Computer',' %'):'<small>Analysiere eine Partie, um deine Genauigkeit zu sehen.</small>'):'Noch keine abgeschlossene Computerpartie im lokalen Archiv.';
+ const names={k:'König',q:'Dame',r:'Turm',b:'Läufer',n:'Springer',p:'Bauer'};
+ const top=Object.entries(pieces).sort((a,b)=>b[1]-a[1]).slice(0,3);
+ el('cpErrors').innerHTML=moves?pair(analyzed+' Partien',moves+' bewertete Züge')+errors.map((v,i)=>pair(['Ungenauigkeiten','Fehler','Grobe Fehler'][i],v)+'<div class="cpBar"><div style="width:'+100*v/moves+'%"></div></div>').join('')+(top.length?'<small>Am häufigsten bei Zügen mit</small>'+top.map(([p,v])=>pair(names[p]||'Figur',v)).join(''):'Keine deutlichen Fehler gefunden.'):'Öffne eine Partie im Archiv und starte die Analyse.';
+}
+let ratingRun=0;
+async function showPersonal(){
+ const run=++ratingRun,key=token(),box=el('cpRating');
+ showLocal();
+ if(!key){box.textContent='Für deine Arena-Elo bitte anmelden.';return}
+ box.textContent='Wertung wird geladen …';
+ try{
+  const {personal:p}=await api('/api/bilanz/rating');
+  if(run!==ratingRun||key!==token())return;
+  if(!p){box.textContent='Noch keine bestätigte Schachpartie.';return}
+  const n=p.wins+p.losses+p.draws,values=p.points.map(x=>x.rating);
+  box.innerHTML='<div class="cpStat">'+p.rating+' Elo</div>'+pair(n+' Partien',Math.round(100*p.wins/n)+' % Siege')+pair('Siege · Remis · Niederlagen',[p.wins,p.draws,p.losses].join(' · '))+'<small>Elo-Verlauf · '+values.length+' Ergebnisse</small>'+plot(values,'Arena-Elo im Verlauf');
+ }catch{if(run===ratingRun)box.textContent='Wertung derzeit nicht verfügbar.'}
+}
+
+async function refresh(){showPersonal();if(!token()){el('v150Message').textContent='Bitte zuerst unter Profil mit deinem Serverkonto anmelden.';history=[];balance=[];render();return}el('v150Message').textContent='Online-Ergebnisse werden geladen …';try{const [h,b]=await Promise.all([api('/api/bilanz/history'),api('/api/bilanz/list')]);history=Array.isArray(h.items)?h.items:[];balance=Array.isArray(b.items)?b.items:[];el('v150Message').textContent='Nur Online-Partien gegen Menschen · Verlauf der letzten 100 bestätigten Partien (Schach und Dame)';render()}catch(e){el('v150Message').textContent='Online-Statistik konnte nicht geladen werden: '+e.message;history=[];balance=[];render()}}
 el('v150Chess').addEventListener('click',()=>{game='chess';render()});el('v150Dame').addEventListener('click',()=>{game='dame';render()});el('v150Refresh').addEventListener('click',refresh);
 const observer=new MutationObserver(()=>{if(!root.closest('[data-panel="statistik"]').hidden)refresh()});observer.observe(root.closest('[data-panel="statistik"]'),{attributes:true,attributeFilter:['hidden']});
 refresh();
