@@ -1196,6 +1196,14 @@ body{background:var(--arena62-bg)}
 #chessProgress svg{width:100%;display:block;margin:6px 0}
 #chessProgress .cpBar{height:5px;background:#304b63;border-radius:6px;overflow:hidden}
 #chessProgress .cpBar div{background:#e8ae67;height:100%}
+</style><style>
+#courseHome :is(#cpuLevels,#cpuLevelsOld){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;padding:0!important;min-width:0!important;border:none!important}
+#courseHome :is(#cpuLevels,#cpuLevelsOld) legend{grid-column:1/-1!important}
+#courseHome :is(#cpuLevels,#cpuLevelsOld) label span{width:100%!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px;padding:6px 2px!important;min-height:51px!important;white-space:normal!important;text-align:center;line-height:1.2!important;font-size:clamp(11px,3vw,14px)!important;border-radius:9px!important;cursor:pointer}
+#courseHome :is(#cpuLevels,#cpuLevelsOld) small{display:block;color:inherit!important;opacity:.86;font-size:12px!important;font-weight:500}
+#courseHome :is(#cpuLevels,#cpuLevelsOld) input:checked+span{background:#f2d097!important;color:#13243c!important}
+@media(min-width:850px){#courseHome #cpuLevels{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+#eugenGame #eugenLevelLabel{white-space:normal;overflow-wrap:anywhere;text-align:right}
 </style></head><script>
 /* Eugens Schach Arena v70: bestätigte Freundschaft nur zwischen live verbundenen Geräten. */
 (function(){
@@ -1328,7 +1336,7 @@ body{background:var(--arena62-bg)}
     <div class="v83-grid">
       <article class="v83-mode" data-game="schach" data-type="computer">
         <div class="v83-card-top"><span class="v83-icon" aria-hidden="true">♞</span><div><h3>Schach spielen</h3><p>Nur gegen Computer</p></div></div>
-        <fieldset class="v83-levels"><legend>Schwierigkeitsgrad</legend><label><input type="radio" name="v83chessLevel" value="beginner" checked><span>Anfänger</span></label><label><input type="radio" name="v83chessLevel" value="intermediate"><span>Fortgeschritten</span></label><label><input type="radio" name="v83chessLevel" value="expert"><span>Profi</span></label></fieldset>
+<fieldset id="cpuLevelsOld" class="v83-levels"><legend>Spielstärke · Elo-Schätzung</legend><label><input type="radio" name="v83chessLevel" value="cpu1" checked><span>Anfänger<small>≈ 400 Elo</small></span></label><label><input type="radio" name="v83chessLevel" value="cpu2"><span>Leicht<small>≈ 600 Elo</small></span></label><label><input type="radio" name="v83chessLevel" value="cpu3"><span>Hobbyspieler<small>≈ 800 Elo</small></span></label><label><input type="radio" name="v83chessLevel" value="cpu4"><span>Mittel<small>≈ 1000 Elo</small></span></label><label><input type="radio" name="v83chessLevel" value="cpu5"><span>Fortgeschritten<small>≈ 1200 Elo</small></span></label><label><input type="radio" name="v83chessLevel" value="cpu6"><span>Vereinsspieler<small>≈ 1500 Elo</small></span></label><label><input type="radio" name="v83chessLevel" value="cpu7"><span>Experte<small>≈ 1800 Elo</small></span></label><label><input type="radio" name="v83chessLevel" value="cpu8"><span>Meister<small>≈ 2200+ Elo</small></span></label></fieldset>
         <fieldset class="v93-colors"><legend>Meine Farbe</legend><label><input type="radio" name="v83ChessColor" value="w" checked><span>♔ Weiß</span></label><label><input type="radio" name="v83ChessColor" value="b"><span>♚ Schwarz</span></label></fieldset>
       <button class="v83-launch" type="button" id="v83PlayChess">Jetzt spielen <span>→</span></button>
       </article>
@@ -1363,11 +1371,11 @@ body{background:var(--arena62-bg)}
   <div class="v85-playgrid">
     <article class="v85-playcard" data-kind="chess">
       <div class="v85-cardhead"><span class="v85-pictogram" aria-hidden="true">♞</span><div><h3>Schach spielen</h3><p>Nur gegen Computer</p></div></div>
-      <fieldset class="v85-difficulty"><legend>Schwierigkeit</legend>
-        <label><input type="radio" name="v85ChessLevel" value="beginner" checked><span>Anfänger</span></label>
-        <label><input type="radio" name="v85ChessLevel" value="intermediate"><span>Fortgeschritten</span></label>
-        <label><input type="radio" name="v85ChessLevel" value="expert"><span>Profi</span></label>
-      </fieldset>
+<fieldset id="cpuLevels" class="v85-difficulty"><legend>Spielstärke · Elo-Schätzung</legend><label><input type="radio" name="v85ChessLevel" value="cpu1" checked><span>Anfänger<small>≈ 400 Elo</small></span></label><label><input type="radio" name="v85ChessLevel" value="cpu2"><span>Leicht<small>≈ 600 Elo</small></span></label><label><input type="radio" name="v85ChessLevel" value="cpu3"><span>Hobbyspieler<small>≈ 800 Elo</small></span></label><label><input type="radio" name="v85ChessLevel" value="cpu4"><span>Mittel<small>≈ 1000 Elo</small></span></label><label><input type="radio" name="v85ChessLevel" value="cpu5"><span>Fortgeschritten<small>≈ 1200 Elo</small></span></label><label><input type="radio" name="v85ChessLevel" value="cpu6"><span>Vereinsspieler<small>≈ 1500 Elo</small></span></label><label><input type="radio" name="v85ChessLevel" value="cpu7"><span>Experte<small>≈ 1800 Elo</small></span></label><label><input type="radio" name="v85ChessLevel" value="cpu8"><span>Meister<small>≈ 2200+ Elo</small></span></label></fieldset>
+
+
+
+
       <fieldset class="v93-colors"><legend>Meine Farbe</legend><label><input type="radio" name="v85ChessColor" value="w" checked><span>♔ Weiß</span></label><label><input type="radio" name="v85ChessColor" value="b"><span>♚ Schwarz</span></label></fieldset>
       <button type="button" class="v85-playbutton" id="v85PlayChess">Jetzt spielen <span>→</span></button>
     </article>
@@ -1639,7 +1647,7 @@ body{background:var(--arena62-bg)}
 <button class="course-tile" id="openCourse3" type="button"><span class="course-icon">♟</span><strong>Aufgabe 3 – Iss die Figuren des Gegners</strong><span class="course-desc">12 Aufgaben · Schlage die gegnerische Figur mit dem richtigen Zug.</span><span class="course-action">Jetzt starten →</span></button>
 <button class="course-tile" id="openCourse4" type="button"><span class="course-icon">♛</span><strong>Aufgabe 4 – Matt in einem Zug</strong><span class="course-desc">13 Aufgaben · Setze den gegnerischen König mit einem Zug matt.</span><span class="course-action">Jetzt starten →</span></button>
 <button class="course-tile" id="openCourse5" type="button"><span class="course-icon">♜</span><strong>Aufgabe 5 – Matt mit Schwerfiguren</strong><span class="course-desc">Drei Übungen: zwei Türme, Dame und Turm · mit eigener Unterkurs-Auswahl.</span><span class="course-action">Übungen ansehen →</span></button>
-<button class="course-tile" id="openEugen" type="button"><span class="course-icon">♟️</span><strong>Spiel gegen Eugen</strong><span class="course-desc">Spiele eine ganze Schachpartie gegen Eugen – mit drei Schwierigkeitsstufen.</span><span class="course-action">Schwierigkeitsgrad wählen →</span></button>
+<button class="course-tile" id="openEugen" type="button"><span class="course-icon">♟️</span><strong>Spiel gegen Eugen</strong><span class="course-desc">Spiele eine ganze Schachpartie gegen Eugen – mit acht Schwierigkeitsstufen.</span><span class="course-action">Schwierigkeitsgrad wählen →</span></button>
 <button class="course-tile" id="openHistoryHome" type="button"><span class="course-icon">📚</span><strong>Meine Partien</strong><span class="course-desc">Gespeicherte Partien nachspielen und mit Stockfish analysieren.</span><span class="course-action">Partien ansehen →</span></button>
 <button class="course-tile" id="openProfiles" type="button"><span class="course-icon">👥</span><strong>Spielerprofile &amp; Freunde</strong><span class="course-desc">Eigenen Spielernamen und Profilbild speichern, Freundescodes tauschen und Live-Partien vereinbaren.</span><span class="course-action">Freundesliste öffnen →</span></button>
 <button class="course-tile" id="openLive" type="button"><span class="course-icon">🌐</span><strong>Live gegen Freunde</strong><span class="course-desc">Kostenlos online gegen einen Freund. Spielraum erstellen und Einladung teilen.</span><span class="course-action">Live spielen →</span></button>
@@ -2312,9 +2320,17 @@ $('backRookMenu').addEventListener('click',()=>{clearTimeout(rookAiTimer);hideRo
 /* Eigenständige Partie gegen Eugen, komplett offline, inklusive vollständiger Regeln. */
 const egFiles='abcdefgh';
 const egRanks='87654321';
-const egLevels={beginner:'Anfänger',intermediate:'Fortgeschrittene',expert:'Profi'};
+const egProfiles=Object.fromEntries([{"id":"cpu1","name":"Anfänger","elo":400,"depth":0,"noise":0,"random":1},{"id":"cpu2","name":"Leicht","elo":600,"depth":0,"noise":180,"random":0.38},{"id":"cpu3","name":"Hobbyspieler","elo":800,"depth":1,"noise":145,"random":0.19},{"id":"cpu4","name":"Mittel","elo":1000,"depth":1,"noise":55,"random":0.07},{"id":"cpu5","name":"Fortgeschritten","elo":1200,"depth":1,"noise":38,"random":0.04,"skill":0,"ms":350},{"id":"cpu6","name":"Vereinsspieler","elo":1500,"depth":2,"noise":27,"random":0.02,"skill":5,"ms":700},{"id":"cpu7","name":"Experte","elo":1800,"depth":2,"noise":12,"random":0,"skill":11,"ms":1400},{"id":"cpu8","name":"Meister","elo":"2200+","depth":2,"noise":2,"random":0,"skill":20,"ms":2800}].map(x=>[x.id,x]));
+const egLevels=Object.fromEntries(Object.values(egProfiles).map(p=>[p.id,p.name+' · ≈ '+p.elo+' Elo']));
+function egProfile(){return egProfiles[egMode]||egProfiles.cpu1}
+function egEngineStart(){
+ $('eugenLevelLabel').textContent=egLevels[egMode];
+ $('eugenTitle').textContent='Schach · '+egLevels[egMode];
+ if(egProfile().ms)egInitStockfish();
+ else egEngineInfo('Lokaler Gegner · Spielstärke geschätzt');
+}
 const egValue={p:100,n:320,b:335,r:500,q:900,k:0};
-let egHuman='w',egMode='beginner', egBoard={},egWhite=true,egSelected=null,egLast=[],egHistory=[],egGameOver=false,egTimer=null,egEP=null,egCastle='KQkq',egHalf=0,egFull=1,egReps=new Map();
+let egHuman='w',egMode='cpu1', egBoard={},egWhite=true,egSelected=null,egLast=[],egHistory=[],egGameOver=false,egTimer=null,egEP=null,egCastle='KQkq',egHalf=0,egFull=1,egReps=new Map();
  let egCapturedBlack=[],egCapturedWhite=[];
 function egSquare(f,r){return egFiles[f]+r}
 function egCoords(s){return [egFiles.indexOf(s[0]),Number(s[1])]}
@@ -2339,6 +2355,9 @@ function egDisposeStockfish(){
 function egStockFailure(msg){
  if(egStockFailed)return;
  clearTimeout(egStockBootTimer);clearTimeout(egStockMoveTimer);
+ clearTimeout(egTimer);egStockGeneration++;
+ $('eugenLevelLabel').textContent='Lokaler Ersatz';
+ $('eugenTitle').textContent='Schach · '+egProfile().name+' (Ersatz)';
  egStockFailed=true;egStockReady=false;egStockBusy=false;
  if(egStockWorker){try{egStockWorker.terminate()}catch(e){}egStockWorker=null}
  if(egStockWorkerURL){URL.revokeObjectURL(egStockWorkerURL);egStockWorkerURL=null}
@@ -2354,7 +2373,7 @@ function egFen(){
  return ranks.join('/')+' '+(egWhite?'w':'b')+' '+(egCastle||'-')+' '+(egEP||'-')+' '+egHalf+' '+egFull;
 }
 function egInitStockfish(){
- if(egMode!=='expert'||egStockWorker||egStockFailed)return;
+ if(!egProfile().ms||egStockWorker||egStockFailed)return;
  egEngineInfo('Stockfish wird geladen … (Internetverbindung erforderlich)');
  const current=egStockGeneration;
  try{
@@ -2367,10 +2386,11 @@ function egInitStockfish(){
    const msg=String(event.data||'');
    if(msg.includes('uciok')){
     egStockWorker.postMessage('setoption name Hash value 16');
+    egStockWorker.postMessage('setoption name Skill Level value '+egProfile().skill);
     egStockWorker.postMessage('isready');
    }else if(msg.includes('readyok')){
     clearTimeout(egStockBootTimer);egStockReady=true;
-    egEngineInfo('Profi aktiv: Stockfish 10 – starke Schachengine (2,8 Sekunden pro Zug).');
+    egEngineInfo('Stockfish 10 · '+egProfile().ms/1000+' s pro Zug · Spielstärke geschätzt');
    }else if(msg.startsWith('bestmove ')){
     if(!egStockBusy)return;egStockBusy=false;clearTimeout(egStockMoveTimer);
     if((egWhite?'w':'b')===egHuman||egGameOver||$('eugenGame').hidden)return;
@@ -2378,7 +2398,7 @@ function egInitStockfish(){
     const legal=egLegal(egBoard,egEnemy(egHuman),egEP,egCastle);
     const m=legal.find(x=>x.from===uci.slice(0,2)&&x.to===uci.slice(2,4)&&(!x.promotion||x.promotion===uci.slice(4,5)))
       ||legal.find(x=>x.from===uci.slice(0,2)&&x.to===uci.slice(2,4));
-    if(m)egMove(m);else egStockFailure('ungültige Engine-Antwort');
+    if(m)egMove(m.promotion&&/^[qrbn]$/.test(uci[4])?{...m,promotion:uci[4]}:m);else egStockFailure('ungültige Engine-Antwort');
    }
   };
   egStockWorker.postMessage('uci');
@@ -2390,9 +2410,9 @@ function egRunStockfish(){
  try{
   egStockBusy=true;
   egStockWorker.postMessage('position fen '+egFen());
-  egStockWorker.postMessage('go movetime 2800');
+  egStockWorker.postMessage('go movetime '+egProfile().ms);
   egStockMoveTimer=setTimeout(()=>egStockFailure('kein Computerzug'),9000);
-  egEngineInfo('Profi aktiv: Stockfish analysiert die Stellung.');
+  egEngineInfo('Stockfish 10 · '+egProfile().name+' · '+egProfile().ms/1000+' s pro Zug');
   return true;
  }catch(e){egStockFailure('Engine nicht verfügbar');return false}
 }
@@ -2488,8 +2508,8 @@ function egReset(){
  $('eugenStatus').textContent=egHuman==='w'?'Du bist Weiß und beginnst. Wähle eine Figur.':'Du bist Schwarz. Eugen eröffnet mit Weiß.';$('eugenHeadline').textContent='♔ Weiß am Zug';egDraw();
  historyEugenReset();
 }
-function egStart(mode){  egHuman=window.arenaChessChosenColor==='b'?'b':'w';egMode=mode;egReset();$('courseHome').hidden=true;$('heavyMenu').hidden=true;$('trainingView').hidden=true;$('rookGame').hidden=true;$('eugenMenu').hidden=true;$('eugenGame').hidden=false;
- $('eugenTitle').textContent='Schach · '+egLevels[mode];$('eugenLevelLabel').textContent=egLevels[mode];egDraw();$('v93EugenIntro').textContent=egHuman==='w'?'Du: Weiß · Computer: Schwarz':'Du: Schwarz · Computer: Weiß';if(mode==='expert')egInitStockfish();else egEngineInfo(mode==='beginner'?'Anfänger: lockerer Computergegner.':'Fortgeschrittene: taktisch stärkerer Computergegner.');if(egHuman==='b')egTimer=setTimeout(egAIMove,380);window.scrollTo(0,0);
+function egStart(mode){  egHuman=window.arenaChessChosenColor==='b'?'b':'w';egMode=egProfiles[mode]?mode:'cpu1';egReset();$('courseHome').hidden=true;$('heavyMenu').hidden=true;$('trainingView').hidden=true;$('rookGame').hidden=true;$('eugenMenu').hidden=true;$('eugenGame').hidden=false;
+ egDraw();$('v93EugenIntro').textContent=egHuman==='w'?'Du: Weiß · Computer: Schwarz':'Du: Schwarz · Computer: Weiß';egEngineStart();if(egHuman==='b')egTimer=setTimeout(egAIMove,380);window.scrollTo(0,0);
 }
  function egDrawCaptures(){
   const capLabels=document.querySelectorAll('#eugenGame .eugen-capture-group strong');
@@ -2627,6 +2647,7 @@ function egEvaluate(p){
  return value;
 }
 function egSearch(p,side,depth,alpha,beta,ep,castle){
+ if(depth<=0&&!egCheck(p,side))return egEvaluate(p);
  const legal=egLegal(p,side,ep,castle);
  if(!legal.length)return egCheck(p,side)?(side==='b'?-100000-depth:100000+depth):0;
  if(depth<=0)return egEvaluate(p);
@@ -2643,38 +2664,39 @@ function egSearch(p,side,depth,alpha,beta,ep,castle){
 }
 function egAIMove(){
  if((egWhite?'w':'b')===egHuman||egGameOver||$('eugenGame').hidden)return;
-  if(egMode==='expert'&&!egStockFailed){
+ if(egStockBusy)return;
+ if(egProfile().ms&&!egStockFailed){
   if(egRunStockfish())return;
   if(!egStockWorker)egInitStockfish();
   if(!egStockFailed){egTimer=setTimeout(egAIMove,350);return}
  }
- if(egMode==='expert'&&egStockFailed)egEngineInfo('Stockfish nicht erreichbar: lokaler Ersatzgegner (nicht Profi-Niveau).');
+ const profile=egProfile();
  const aiSide=egEnemy(egHuman),legal=egLegal(egBoard,aiSide,egEP,egCastle);if(!legal.length){egAssess();return}
  let chosen;
- if(egMode==='beginner'){
+ if(profile.random>0&&Math.random()<profile.random){
   // Häufig zufällige, legale Züge; gelegentlich einen Schlagzug.
   const captures=legal.filter(m=>egBoard[m.to]);chosen=(captures.length&&Math.random()<.25)?captures[Math.floor(Math.random()*captures.length)]:legal[Math.floor(Math.random()*legal.length)];
  }else{
-  const depth=egMode==='expert'?3:2;let best=-Infinity;let contenders=[];
+  const depth=profile.depth;let best=-Infinity;let contenders=[];
   for(const m of legal){const next=egApply(egBoard,m),pc=egBoard[m.from],castle=egChangeCastle(egCastle,m,pc,egBoard[m.to]);const [f,r]=egCoords(m.from);const ep=m.double?egSquare(f,r+(aiSide==='w'?1:-1)):null;
     const score=egSearch(next,egHuman,depth,-Infinity,Infinity,ep,castle);
-    const v=(aiSide==='b'?score:-score)+(Math.random()-.5)*(egMode==='expert'?3:28);
+    const v=(aiSide==='b'?score:-score)+(Math.random()-.5)*profile.noise;
    if(v>best+.01){best=v;contenders=[m]}else if(v>best-.01){contenders.push(m)}
   }
   chosen=contenders[Math.floor(Math.random()*contenders.length)]||legal[0];
  }
  egMove(chosen);
 }
-$('openEugen').addEventListener('click',()=>{const level=document.querySelector('input[name="v83chessLevel"]:checked')?.value||document.querySelector('input[name="v85ChessLevel"]:checked')?.value||'beginner';egStart(level);});
+$('openEugen').addEventListener('click',()=>{const level=document.querySelector('input[name="v83chessLevel"]:checked')?.value||document.querySelector('input[name="v85ChessLevel"]:checked')?.value||'cpu1';egStart(level);});
 if($('backEugenHome'))$('backEugenHome').addEventListener('click',()=>{$('eugenMenu').hidden=true;$('courseHome').hidden=false;window.scrollTo(0,0)});
 for(const b of document.querySelectorAll('[data-level]'))b.addEventListener('click',()=>egStart(b.dataset.level));
 // v102: native link handles Zurück with a new page load.
-$('eugenRestart').addEventListener('click',()=>{hideRookMate();egReset();if(egMode==='expert')egInitStockfish();if(egHuman==='b')egTimer=setTimeout(egAIMove,380)});
+$('eugenRestart').addEventListener('click',()=>{hideRookMate();egReset();egEngineStart();if(egHuman==='b')egTimer=setTimeout(egAIMove,380)});
 $('eugenRestart').addEventListener('click',egReviewVisibility);
 $('eugenUndo').addEventListener('click',()=>{
  clearTimeout(egTimer);try{egDisposeStockfish()}catch(e){console.warn('Stockfish cleanup:',e)};hideRookMate();if(!egHistory.length){$('eugenStatus').textContent='Noch kein Zug zum Zurücknehmen.';return;}
  let target=egHistory.length-1;while(target>0&&(egHistory[target].white?'w':'b')!==egHuman)target--;
- const s=egHistory[target];egHistory=egHistory.slice(0,target);egBoard={...s.board};egWhite=s.white;egEP=s.ep;egCastle=s.castle;egHalf=s.half;egFull=s.full;egLast=[...s.last];egCapturedBlack=[...s.capturedBlack];egCapturedWhite=[...s.capturedWhite];egSelected=null;egGameOver=false;egReps=new Map([[egPositionKey(),1]]);$('eugenHeadline').textContent=(egWhite?'♔ Weiß':'♚ Schwarz')+' am Zug';$('eugenStatus').textContent='Zug zurückgenommen. '+((egWhite?'w':'b')===egHuman?'Du bist am Zug.':'Eugen denkt …');egDraw();historyEugenUndo();egReviewVisibility();if(egMode==='expert')egInitStockfish();if((egWhite?'w':'b')!==egHuman)egTimer=setTimeout(egAIMove,350);
+ const s=egHistory[target];egHistory=egHistory.slice(0,target);egBoard={...s.board};egWhite=s.white;egEP=s.ep;egCastle=s.castle;egHalf=s.half;egFull=s.full;egLast=[...s.last];egCapturedBlack=[...s.capturedBlack];egCapturedWhite=[...s.capturedWhite];egSelected=null;egGameOver=false;egReps=new Map([[egPositionKey(),1]]);$('eugenHeadline').textContent=(egWhite?'♔ Weiß':'♚ Schwarz')+' am Zug';$('eugenStatus').textContent='Zug zurückgenommen. '+((egWhite?'w':'b')===egHuman?'Du bist am Zug.':'Eugen denkt …');egDraw();historyEugenUndo();egReviewVisibility();egEngineStart();if((egWhite?'w':'b')!==egHuman)egTimer=setTimeout(egAIMove,350);
 });
 
 rebuild();
@@ -3175,7 +3197,7 @@ function hLoad(){hGames=hRead(HISTORY_KEY,[]).filter(g=>g&&Array.isArray(g.moves
 function hUniqueId(){return 'eugen-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7)}
 function hFenFrom(board,white,castle,ep,half,full){let ranks=[];for(let rank=8;rank>=1;rank--){let row='',empty=0;for(let f=0;f<8;f++){let pc=board['abcdefgh'[f]+rank];if(pc){if(empty){row+=empty;empty=0}row+=pc}else empty++}if(empty)row+=empty;ranks.push(row)}return ranks.join('/')+' '+(white?'w':'b')+' '+(castle||'-')+' '+(ep||'-')+' '+half+' '+full}
 function hFenCurrent(){return hFenFrom(egBoard,egWhite,egCastle,egEP,egHalf,egFull)}
-function hLabel(g){return new Date(g.date).toLocaleString('de-DE')+' · '+({beginner:'Anfänger',intermediate:'Fortgeschrittene',expert:'Profi',live:'Live gegen Freund'})[g.mode||'beginner']}
+function hLabel(g){return new Date(g.date).toLocaleString('de-DE')+' · '+(egLevels[g.mode]||({beginner:'Anfänger',intermediate:'Fortgeschrittene',expert:'Profi',live:'Live gegen Freund'})[g.mode||'beginner'])}
 function historyLiveReset(id,side){if(hLive&&hLive.moves.length)hArchive(hLive);hLive={id,date:Date.now(),mode:'live',playerSide:typeof side!=='undefined'?side:'w',moves:[],frames:[],result:'Laufend'};hWrite('eugens_arena_livecurrent_v1',hLive)}
 function historyLiveSync(id,moves,frames,result,side){if(!Array.isArray(moves)||!Array.isArray(frames)||frames.length!==moves.length+1)return;if(!hLive||hLive.id!==id){if(hLive&&hLive.moves.length)hArchive(hLive);hLive={id,date:Date.now(),mode:'live',playerSide:typeof side!=='undefined'?side:'w',moves:[],frames:[],result:'Laufend'}}if(side==='w'||side==='b')hLive.playerSide=side;hLive.moves=[...moves];hLive.frames=[...frames];hLive.result=result||'Laufend';hWrite('eugens_arena_livecurrent_v1',hLive);if(result)hArchive(hLive)}
 function hArchive(g){if(!g||!g.moves||!g.moves.length)return;hGames=hGames.filter(x=>x.id!==g.id);hGames.unshift(JSON.parse(JSON.stringify(g)));hGames=hGames.slice(0,40);hWrite(HISTORY_KEY,hGames)}
@@ -3237,7 +3259,7 @@ function hBoardFromFen(fen){let board={},rows=fen.split(' ')[0].split('/');for(l
 function hPGN(g){
  let date=new Date(g.date).toISOString().slice(0,10).replace(/-/g,'.'),result=String(g.result||''),res=/Du hast Eugen besiegt|Weiß gewinnt/i.test(result)?'1-0':/Eugen hat gewonnen|Schwarz gewinnt/i.test(result)?'0-1':/remis|patt|unentschieden/i.test(result)?'1/2-1/2':'*';
  let names=g.mode==='live'?['Spieler Weiß','Spieler Schwarz']:g.playerSide==='b'?['Eugen','Spieler']:['Spieler','Eugen'];
- let level=({beginner:'Anfänger',intermediate:'Fortgeschrittene',expert:'Profi'})[g.mode]||'';
+ let level=egLevels[g.mode]||({beginner:'Anfänger',intermediate:'Fortgeschrittene',expert:'Profi'})[g.mode]||'';
  const hdr=['[Event "Eugens Schach Arena"]','[Site "Netlify / lokal"]','[Date "'+date+'"]','[White "'+names[0]+(names[0]==='Eugen'&&level?' '+level:'')+'"]','[Black "'+names[1]+(names[1]==='Eugen'&&level?' '+level:'')+'"]','[Result "'+res+'"]'];
  let body=g.moves.map((m,i)=>(i%2===0?Math.floor(i/2)+1+'. ':'')+hSAN(g,i)).join(' ');
  return hdr.join('\n')+'\n\n'+body+' '+res+'\n'
