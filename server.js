@@ -244,6 +244,46 @@ async function clockEndpoint(req,res,url){
 
 // v127: Confirmed, cross-device friend results. Both authenticated players must
 // independently report the same match before it contributes to their balance.
+// Rebuild ratings from matching reports in confirmation order. No schema migration.
+let ratingCache=null, ratingExpires=0;
+function calculateRatings(rows){
+ const reports=new Map(),seen=new Set(),players=new Map();
+ function record(id,score,change,date){
+  const p=players.get(id)||{rating:1200,wins:0,losses:0,draws:0,points:[]};
+  p.rating+=change;
+  p[score===1?'wins':score===0?'losses':'draws']++;
+  p.points.push({date,rating:p.rating});
+  if(p.points.length>60)p.points.shift();
+  players.set(id,p);
+ }
+ for(const r of rows){
+  if(r.game!=='chess'||r.player_id===r.opponent_id||seen.has(r.match_id))continue;
+  const other=reports.get(r.match_id+'|'+r.opponent_id);
+  reports.set(r.match_id+'|'+r.player_id,r);
+  if(!other||other.opponent_id!==r.player_id||other.side===r.side||other.winner!==r.winner)continue;
+  seen.add(r.match_id);
+  const a=players.get(r.player_id)?.rating??1200,b=players.get(r.opponent_id)?.rating??1200;
+  const score=r.winner==='draw'?0.5:r.winner===r.side?1:0;
+  const change=Math.round(32*(score-1/(1+10**((b-a)/400))));
+  record(r.player_id,score,change,r.created_at);
+  record(r.opponent_id,1-score,-change,r.created_at);
+ }
+ return players;
+}
+async function chessRatings(){
+ if(!ratingCache||Date.now()>=ratingExpires){
+  ratingExpires=Date.now()+30000;
+  ratingCache=(async()=>{
+   const all=[];
+   for(;;){
+    const rows=await db('arena_match_reports','GET',{game:'eq.chess',select:'match_id,player_id,opponent_id,game,side,winner,created_at',order:'created_at.asc,match_id.asc,player_id.asc',limit:500,offset:all.length});
+    all.push(...rows);
+    if(rows.length<500)return calculateRatings(all);
+   }
+  })().catch(err=>{ratingCache=null;throw err});
+ }
+ return ratingCache;
+}
 async function bilanzEndpoint(req,res,url){
  if(req.method!=='POST')return reply(res,405,{error:'POST erforderlich'});
  let raw='';try{for await(const c of req){raw+=c;if(raw.length>2048)return reply(res,413,{error:'Too large'})}}catch{return reply(res,400,{error:'Invalid body'})}
@@ -251,6 +291,10 @@ async function bilanzEndpoint(req,res,url){
  const id=authId(req),a=id?await findId(id):null;
  if(!a)return reply(res,401,{error:'Bitte unter Profil anmelden.'});
  const action=url.pathname.slice('/api/bilanz/'.length);
+ if(action==='rating'){
+  const ratings=await chessRatings();
+  return reply(res,200,{personal:ratings.get(a.id)||null});
+ }
  if(action==='report'){
   if(!/^live-[a-z0-9-]{10,75}$/.test(v.matchId||'')||!['chess','dame'].includes(v.game)||!['w','b'].includes(v.side)||!['w','b','draw'].includes(v.winner)||typeof v.opponent!=='string')return reply(res,400,{error:'Ungültige Partie'});
   const b=await findName(v.opponent);
@@ -260,7 +304,7 @@ async function bilanzEndpoint(req,res,url){
   const existing=(await db('arena_match_reports','GET',{match_id:'eq.'+v.matchId,player_id:'eq.'+a.id,select:'match_id,player_id,opponent_id,game,side,winner',limit:1}))[0];
   if(existing){
    if(existing.opponent_id!==row.opponent_id||existing.game!==row.game||existing.side!==row.side||existing.winner!==row.winner)return reply(res,409,{error:'Widersprüchliches Spielergebnis'});
-  }else await db('arena_match_reports','POST',{},row);
+  }else {await db('arena_match_reports','POST',{},row);ratingCache=null;}
   return reply(res,200,{ok:true,confirmed:false});
  }
  if(action==='history'){
