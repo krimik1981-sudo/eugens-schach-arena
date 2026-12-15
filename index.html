@@ -2808,7 +2808,7 @@ window.ArenaV161Presence=(()=>{
   const archived=Array.isArray(hGames)?hGames.find(g=>g&&g.id===liveRecordId&&g.moves?.length&&g.frames?.length===g.moves.length+1):null;
   const game=fresh||archived||saved;
   if(!game){setStatus('Keine Züge dieser Partie gespeichert. Bitte Archiv prüfen.');return;}
-  if(fresh)historyLiveSync(game.id,game.moves,game.frames,outcome?game.result:null);
+  if(fresh)historyLiveSync(game.id,game.moves,game.frames,outcome?game.result:null,side);
   hOpen(game);
 });
 
@@ -2840,7 +2840,7 @@ window.ArenaV161Presence=(()=>{
   timeControl=Number(s.timeControl)||0;remaining={w:Number(s.remaining?.w)||0,b:Number(s.remaining?.b)||0};clockAt=Date.now();clockRunning=false;
   liveRecordId=String(s.recordId||liveRecordId);liveMoves=[...s.recordMoves];liveFrames=[...s.recordFrames];outcome=null;historyKeys=new Map([[key(),1]]);selected=null;drawOffer=null;rematchOffer=null;
   serverClockKey=typeof x.clockKey==='string'?x.clockKey:null;serverClockMoveNo=-1;serverClockKnown=false;
-  historyLiveSync(liveRecordId,liveMoves,liveFrames,null);setStatus('Gespeicherte Partie geladen. Warte auf den Gegner …');render();return true;
+  historyLiveSync(liveRecordId,liveMoves,liveFrames,null,side);setStatus('Gespeicherte Partie geladen. Warte auf den Gegner …');render();return true;
  }
 
  const setStatus=s=>{notice=s;$l('liveStatus').textContent=s};
@@ -2859,7 +2859,7 @@ window.ArenaV161Presence=(()=>{
   timeControl=ms;position=egInit();white=true;ep=null;castle='KQkq';half=0;full=1;last=[];selected=null;moveNo=0;
   remaining={w:ms,b:ms};clockAt=Date.now();clockRunning=false;outcome=null;drawOffer=null;rematchOffer=null;
   promotion=null;$l('livePromotion').hidden=true;historyKeys=new Map([[key(),1]]);
-  liveRecordId='live-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);liveMoves=[];liveFrames=[hFenFrom(position,white,castle,ep,half,full)];historyLiveReset(liveRecordId);
+  liveRecordId='live-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);liveMoves=[];liveFrames=[hFenFrom(position,white,castle,ep,half,full)];historyLiveReset(liveRecordId,side);
   setStatus(connected?'Neue Partie! Weiß beginnt.':'Warte auf die Verbindung …');render();
  }
  function loadPeer(){if(typeof window.Peer==='function')return Promise.resolve();return new Promise((ok,no)=>{
@@ -2886,7 +2886,7 @@ window.ArenaV161Presence=(()=>{
   position={...s.position};white=s.white;ep=s.ep||null;castle=String(s.castle||'');half=s.half||0;full=s.full||1;last=Array.isArray(s.last)?[...s.last]:[];moveNo=s.moveNo||0;
   timeControl=s.timeControl;if(!serverClockKnown){remaining={w:s.remaining.w,b:s.remaining.b};clockAt=Date.now();clockRunning=!!s.clockRunning;}
   outcome=s.outcome||null;drawOffer=s.drawOffer||null;rematchOffer=s.rematchOffer||null;selected=null;promotion=null;$l('livePromotion').hidden=true;snapshotReceivedAt=Date.now();
-  if(Array.isArray(s.recordMoves)&&Array.isArray(s.recordFrames)&&s.recordFrames.length===s.recordMoves.length+1){liveRecordId=String(s.recordId||liveRecordId);liveMoves=[...s.recordMoves];liveFrames=[...s.recordFrames];historyLiveSync(liveRecordId,liveMoves,liveFrames,outcome?outText():null)}
+  if(Array.isArray(s.recordMoves)&&Array.isArray(s.recordFrames)&&s.recordFrames.length===s.recordMoves.length+1){liveRecordId=String(s.recordId||liveRecordId);liveMoves=[...s.recordMoves];liveFrames=[...s.recordFrames];historyLiveSync(liveRecordId,liveMoves,liveFrames,outcome?outText():null,side)}
   if(outcome){clearSavedSession();window.ArenaBilanzV127?.report({matchId:liveRecordId,game:'chess',side,winner:outcome.winner||'draw'});}if(outcome)setStatus(outText());else if(drawOffer===side)setStatus('Remis-Angebot angenommen? Wähle Annehmen oder Ablehnen.');else if(rematchOffer===side)setStatus('Dein Freund möchte ein Rückspiel.');else setStatus(asSide()===side?'Du bist am Zug.':'Dein Freund ist am Zug.');
   if(!outcome&&room&&liveMoves.length){window.v138RemoteSave?.({v:1,at:Date.now(),room,host:false,side,state:s,clockKey:null});}
   preserveSession();render();return true
@@ -2919,12 +2919,12 @@ window.ArenaV161Presence=(()=>{
    sync();
   });
  },4000);
- function finish(result){outcome=result;clearSavedSession();window.ArenaBilanzV127?.report({matchId:liveRecordId,game:'chess',side,winner:result.winner||'draw'});finishServerClock();clockRunning=false;drawOffer=null;rematchOffer=null;selected=null;promotion=null;$l('livePromotion').hidden=true;setStatus(outText());historyLiveSync(liveRecordId,liveMoves,liveFrames,outText());render()}
+ function finish(result){outcome=result;clearSavedSession();window.ArenaBilanzV127?.report({matchId:liveRecordId,game:'chess',side,winner:result.winner||'draw'});finishServerClock();clockRunning=false;drawOffer=null;rematchOffer=null;selected=null;promotion=null;$l('livePromotion').hidden=true;setStatus(outText());historyLiveSync(liveRecordId,liveMoves,liveFrames,outText(),side);render()}
  function apply(m){
   const piece=position[m.from],taken=position[m.to];castle=egChangeCastle(castle,m,piece,taken);
   position=egApply(position,m);const [f,r]=egCoords(m.from);ep=m.double?egSquare(f,r+(white?1:-1)):null;
   half=piece.toLowerCase()==='p'||taken||m.epCapture?0:half+1;if(!white)full++;white=!white;moveNo++;last=[m.from,m.to];selected=null;
-  liveMoves.push(m.from+m.to+(m.promotion||''));liveFrames.push(hFenFrom(position,white,castle,ep,half,full));historyLiveSync(liveRecordId,liveMoves,liveFrames,null);preserveSession();
+  liveMoves.push(m.from+m.to+(m.promotion||''));liveFrames.push(hFenFrom(position,white,castle,ep,half,full));historyLiveSync(liveRecordId,liveMoves,liveFrames,null,side);preserveSession();
   drawOffer=null;const k=key();historyKeys.set(k,(historyKeys.get(k)||0)+1);endCheck();
   if(!outcome)setStatus(asSide()===side?'Du bist am Zug.':'Dein Freund ist am Zug.')
  }
@@ -3161,8 +3161,8 @@ function hUniqueId(){return 'eugen-'+Date.now().toString(36)+'-'+Math.random().t
 function hFenFrom(board,white,castle,ep,half,full){let ranks=[];for(let rank=8;rank>=1;rank--){let row='',empty=0;for(let f=0;f<8;f++){let pc=board['abcdefgh'[f]+rank];if(pc){if(empty){row+=empty;empty=0}row+=pc}else empty++}if(empty)row+=empty;ranks.push(row)}return ranks.join('/')+' '+(white?'w':'b')+' '+(castle||'-')+' '+(ep||'-')+' '+half+' '+full}
 function hFenCurrent(){return hFenFrom(egBoard,egWhite,egCastle,egEP,egHalf,egFull)}
 function hLabel(g){return new Date(g.date).toLocaleString('de-DE')+' · '+({beginner:'Anfänger',intermediate:'Fortgeschrittene',expert:'Profi',live:'Live gegen Freund'})[g.mode||'beginner']}
-function historyLiveReset(id){if(hLive&&hLive.moves.length)hArchive(hLive);hLive={id,date:Date.now(),mode:'live',playerSide:typeof side!=='undefined'?side:'w',moves:[],frames:[],result:'Laufend'};hWrite('eugens_arena_livecurrent_v1',hLive)}
-function historyLiveSync(id,moves,frames,result){if(!Array.isArray(moves)||!Array.isArray(frames)||frames.length!==moves.length+1)return;if(!hLive||hLive.id!==id){if(hLive&&hLive.moves.length)hArchive(hLive);hLive={id,date:Date.now(),mode:'live',playerSide:typeof side!=='undefined'?side:'w',moves:[],frames:[],result:'Laufend'}}hLive.moves=[...moves];hLive.frames=[...frames];hLive.result=result||'Laufend';hWrite('eugens_arena_livecurrent_v1',hLive);if(result)hArchive(hLive)}
+function historyLiveReset(id,side){if(hLive&&hLive.moves.length)hArchive(hLive);hLive={id,date:Date.now(),mode:'live',playerSide:typeof side!=='undefined'?side:'w',moves:[],frames:[],result:'Laufend'};hWrite('eugens_arena_livecurrent_v1',hLive)}
+function historyLiveSync(id,moves,frames,result,side){if(!Array.isArray(moves)||!Array.isArray(frames)||frames.length!==moves.length+1)return;if(!hLive||hLive.id!==id){if(hLive&&hLive.moves.length)hArchive(hLive);hLive={id,date:Date.now(),mode:'live',playerSide:typeof side!=='undefined'?side:'w',moves:[],frames:[],result:'Laufend'}}if(side==='w'||side==='b')hLive.playerSide=side;hLive.moves=[...moves];hLive.frames=[...frames];hLive.result=result||'Laufend';hWrite('eugens_arena_livecurrent_v1',hLive);if(result)hArchive(hLive)}
 function hArchive(g){if(!g||!g.moves||!g.moves.length)return;hGames=hGames.filter(x=>x.id!==g.id);hGames.unshift(JSON.parse(JSON.stringify(g)));hGames=hGames.slice(0,40);hWrite(HISTORY_KEY,hGames)}
 function historyBeforeEugenReset(){if(hCurrent&&hCurrent.moves.length){hArchive(hCurrent)}hCurrent=null}
 function historyEugenReset(){hCurrent={id:hUniqueId(),date:Date.now(),mode:egMode,playerSide:egHuman,moves:[],frames:[hFenCurrent()],result:'Laufend'};hWrite(HISTORY_CURRENT,hCurrent)}
@@ -3357,6 +3357,7 @@ async function hAnalyze(){
   const values=arr.map(a=>Math.exp(-Math.max(0,a.drop)/210)*100);
   return Math.round(values.reduce((a,b)=>a+b,0)/values.length*10)/10;
  };
+ window.reviewAccuracy=estimatedAccuracy;
  function updateSummary(){
   const w=estimatedAccuracy(0),b=estimatedAccuracy(1);if(w===null&&b===null){summary.hidden=true;return}
   summary.hidden=false;
@@ -3381,7 +3382,7 @@ async function hAnalyze(){
   if(enabled && !enabled.checked)return;
   window.drawReviewArrow(best);
  }
- window.drawReviewArrow=function(best){
+ window.drawReviewArrow=function(best,wrong=false){
   const from=best.slice(0,2),to=best.slice(2,4);
   if(from===to)return;
   const files='abcdefgh';
@@ -3400,13 +3401,13 @@ async function hAnalyze(){
   const svg=document.createElementNS(NS,'svg');svg.classList.add('v92-best-arrow');
   svg.setAttribute('viewBox','0 0 800 800');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');
   const make=(tag,attrs)=>{const el=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,String(v)));return el};
-  const defs=make('defs',{}),grad=make('linearGradient',{id:'v93-arrow-fill',x1:'0%',y1:'0%',x2:'100%',y2:'100%'});
+  const defs=make('defs',{}),grad=make('linearGradient',{id:wrong?'review-red-fill':'v93-arrow-fill',x1:'0%',y1:'0%',x2:'100%',y2:'100%'});
   grad.append(make('stop',{offset:'0%','stop-color':'#b7ffe1','stop-opacity':'.87'}));
   grad.append(make('stop',{offset:'65%','stop-color':'#36ca92','stop-opacity':'.88'}));
   grad.append(make('stop',{offset:'100%','stop-color':'#16996e','stop-opacity':'.91'}));defs.append(grad);svg.append(defs);
   const d='M '+fmt(offset(tail,-8,0))+' L '+fmt(offset(neck,-8,0))+' L '+fmt(offset(neck,-24,0))+' L '+fmt(tip)+' L '+fmt(offset(neck,24,0))+' L '+fmt(offset(neck,8,0))+' L '+fmt(offset(tail,8,0))+' Q '+fmt(offset(tail,-8,-9))+' '+fmt(offset(tail,-8,0))+' Z';
   svg.append(make('path',{d,fill:'#062c25','fill-opacity':'.25',stroke:'#03231d','stroke-opacity':'.55','stroke-width':7,'stroke-linejoin':'round'}));
-  svg.append(make('path',{d,fill:'url(#v93-arrow-fill)',stroke:'#b6ffdb','stroke-opacity':'.4','stroke-width':2,'stroke-linejoin':'round'}));
+  svg.append(make('path',{d,fill:wrong?'#e83b43dc':'url(#v93-arrow-fill)',stroke:wrong?'#ff9797':'#b6ffdb','stroke-opacity':'.4','stroke-width':2,'stroke-linejoin':'round'}));
   board.appendChild(svg);
  }
 
@@ -7617,10 +7618,26 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
 #historyReview #lines .lr{min-height:32px}
 #historyReview #lineHint:empty{display:none}
 #historyReview #historyBoard .sq img{touch-action:none;-webkit-user-drag:none}
+#historyReview #coach{padding:9px 10px;margin:6px 0;background:#142e45;border:1px solid #44657c;border-radius:12px;line-height:1.45}
+#historyReview #coach select{font:inherit;background:#0d2035;color:#fff;max-width:42%;padding:7px 3px;border:1px solid #547792;border-radius:8px}
+#historyReview #coach #coachRun{flex:1;background:#14614d;color:white;border-color:#51b694}
+#coachScores{color:#f2d89e;font-size:13px;font-variant-numeric:tabular-nums}
+#coachText{white-space:pre-line}
+#historyReview.training :is(.v111-nav-underboard,#lineMoves,#linePicks,#lineTurn,#lineEval,#lineHint,#historyPly,#arenaBestHint,#historyAnalysis,#historyMoveNote,#v96EvaluationCaption,#coachStart,#coachScores,#v111MovesButton,#v111OptionsButton,#v111StatsButton,#historyGraph,#reviewControls){display:none!important}
+#historyReview.training .v96-eval-wrap{visibility:hidden}
+#historyReview.training #lines>.lr:has(#lineTurn){display:none!important}
+#historyReview.training #coach{margin-top:0}
+#historyView #historyReview.training :is(.v111-nav-underboard,.history-side,.v95-review-head,#v96EvaluationCaption,#reviewControls,#linePicks,#lineMoves,#coachStart,#coachScores,#v111MovesButton,#v111StatsButton,#v111OptionsButton){display:none!important}
+#historyView #historyReview.training #lines #coachActions button{flex:1}
 </style>
 <section hidden id="lines">
 <button type="button" id="returnToGame" hidden>↩ Zur Partie</button>
-<div class="lr" id="linePromo" hidden></div>
+<div class="lr" id="linePromo" hidden></div><div id="coach">
+<div id="coachScores"></div>
+<div class="lr" id="coachStart"><select id="coachSide" aria-label="Meine Farbe"><option value="w">Ich: Weiß</option><option value="b">Ich: Schwarz</option></select><button type="button" id="coachRun">Aus Fehlern lernen</button></div>
+<div id="coachText" role="status"></div>
+<div class="lr" hidden id="coachActions"><button id="coachReveal">Lösung</button><button id="coachNext">Weiter</button><button id="coachEnd">Zur Partie</button></div>
+</div>
 <div class="lr"><strong id="lineTurn"></strong><span id="lineEval" aria-live="polite"></span></div><div id="lineMoves"></div>
 <div id="lineHint"></div><div id="linePicks"></div>
 </section>
@@ -7651,14 +7668,84 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
   }else p.label='Start';
   return p;
  }
+ let drill=null,notice='';
+ const coachSide=by('coachSide'),message=by('coachText');
+ function mistakes(){
+  const found=[];
+  hAnalysis.forEach((a,i)=>{
+   const p=main[i];
+   if(p&&main[i+1]&&p.side===coachSide.value&&a&&!a.skipped&&a.drop>=75&&a.best!==game.moves[i]&&p.legal.some(m=>m.from+m.to===a.best?.slice(0,4)))found.push(i);
+  });
+  return found;
+ }
+ function explain(i){
+  const a=hAnalysis[i],p=main[i],q=main[i+1],u=a.nextBest;
+  const desc=a.drop>=320?'Grober Fehler':a.drop>=170?'Fehler':'Ungenauigkeit';
+  const lines=[desc+' · Gespielt: '+q.label+' · Besser: '+hPrettyMove(a.best)+'.'];
+  const reply=q.legal.find(m=>m.from+m.to===u?.slice(0,4));
+  if(reply){
+   const next=advance(q,reply.promotion?{...reply,promotion:u[4]||'q'}:reply);
+   const captured=q.board[reply.epCapture||reply.to];
+   const piece=({p:'Bauern',n:'Springer',b:'Läufer',r:'Turm',q:'Dame'})[captured?.toLowerCase()];
+   const check=egCheck(next.board,next.side);
+   lines.push('Der Gegner kann mit '+hPrettyMove(u)+(check&&!next.legal.length?' mattsetzen.':piece?' '+(piece==='Dame'?'deine ':'deinen ')+piece+' schlagen.':check?' Schach geben.':' antworten.'));
+  }
+  if(Math.abs(a.whiteScore)>=19000||Math.abs(a.whiteScore+(p.side==='w'?1:-1)*a.drop)>=19000){
+   lines.push((p.side==='w'?1:-1)*a.whiteScore< -19000?'Stockfish sieht ein erzwungenes Matt gegen dich.':'Stockfish sah vorher ein erzwungenes Matt für dich.');
+  }else lines.push('Deine Stellung verschlechtert sich laut Stockfish um etwa '+(a.drop/100).toFixed(2).replace('.',',')+' Bauernwerte.');
+  return lines.join('\n');
+ }
+ function summary(){
+  if(!game||drill)return;
+  const pct=s=>{const n=window.reviewAccuracy?.(s);return n==null?'–':n.toFixed(1).replace('.',',')+' %'};
+  const done=hAnalysis.filter(a=>a&&!a.skipped&&Number.isFinite(a.drop)).length;
+  by('coachScores').textContent='Genauigkeit (ca.) · Weiß '+pct(0)+' · Schwarz '+pct(1);
+  const count=mistakes().length;
+  by('coachRun').textContent='Aus Fehlern lernen · '+count;
+  const n=path[at];
+  message.textContent=notice||(n?.ply!=null&&mistakes().includes(n.ply)?explain(n.ply):!count?(done===game.moves.length?'Keine deutlichen Fehler für diese Farbe.':'Bewertet: '+done+' / '+game.moves.length):'');
+ }
+ function question(){
+  const d=drill,i=d.list[d.k];
+  d.shown=false;d.tried=false;d.i=i;
+  hReviewSide=main[i].side;go(main[i]);
+  by('coachReveal').hidden=false;by('coachNext').textContent='Überspringen';
+  message.textContent='Aufgabe '+(d.k+1)+' / '+d.list.length+' · '+(main[i].side==='w'?'Weiß':'Schwarz')+' am Zug. Finde den besten Zug.';
+ }
+ function solution(correct){
+  const d=drill;if(!d||d.shown)return;
+  d.shown=true;if(correct&&!d.tried)d.right++;
+  selected='';promo.hidden=true;paint();
+  window.drawReviewArrow(game.moves[d.i],true);window.drawReviewArrow(hAnalysis[d.i].best);
+  message.textContent=(correct?'Richtig! ':'Lösung · ')+'Rot: Partie · Grün: Empfehlung\n'+explain(d.i);
+  by('coachReveal').hidden=true;by('coachNext').textContent=d.k+1===d.list.length?'Fertig':'Weiter';
+ }
+ function endDrill(done=false){
+  if(!drill)return;
+  const d=drill;drill=null;hReviewSide=d.side;
+  by('historyReview').classList.remove('training');by('coachActions').hidden=true;
+  go(d.from);
+  if(done){notice='Training beendet · '+d.right+' von '+d.list.length+' auf Anhieb gelöst.';summary()}
+ }
+ coachSide.onchange=()=>{notice='';show()};
+ by('coachRun').onclick=()=>{
+  const list=mistakes();
+  if(!list.length){message.textContent='Noch keine Aufgaben für diese Farbe. Prüfe die Analyse und deine Farbe.';return}
+  drill={list,k:0,right:0,from:path[at],side:hReviewSide};
+  by('historyReview').classList.add('training');by('coachActions').hidden=false;question();
+  grid.scrollIntoView?.({block:'start'});
+ };
+ by('coachNext').onclick=()=>{if(drill&&++drill.k<drill.list.length)question();else endDrill(true)};
+ by('coachReveal').onclick=()=>solution(false);
+ by('coachEnd').onclick=()=>endDrill();
  function init(){
-  dispose();cache.clear();main.length=0;broken=false;enabled=true;game=hReview;
+  dispose();cache.clear();main.length=0;broken=false;enabled=true;game=hReview;drill=null;notice='';coachSide.value=game.playerSide==='b'?'b':'w';by('historyReview').classList.remove('training');by('coachActions').hidden=true;
   root=node(position(game.frames[0]),null,0);main.push(root);
   for(let i=0;i<game.moves.length;i++){
    main.push(node(position(game.frames[i+1],game.moves[i]),main[i],i+1));
   }
  }
- function go(p){
+ function go(p){notice='';
   if(!p)return;
   path=[];for(let n=p;n;n=n.parent)path.unshift(n);
   at=path.length-1;index=hIndex=path.slice().reverse().find(n=>n.ply!=null).ply;
@@ -7666,11 +7753,20 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
   by('returnToGame').hidden=p.ply!=null;
   by('returnToGame').textContent='↩ Zur Partie · '+main[index].label;
   by('historyReview').classList.toggle('exploring',p.ply==null);
-  if(p.ply!=null)original();else paint();
+  if(p.ply!=null&&!drill)original();else paint();
   for(const id of ['historyFirst','historyPrev','historyNext','historyLast'])by(id).disabled=false;
   refresh();
  }
  function play(m){
+  if(drill){
+   if(drill.shown)return;
+   const move=m.from+m.to+(m.promotion||'');
+   if(move===hAnalysis[drill.i].best)return solution(true);
+   drill.tried=true;selected='';promo.hidden=true;paint();
+   window.drawReviewArrow(move,true);
+   message.textContent=hPrettyMove(move)+' ist nicht die gespeicherte Empfehlung. Probiere einen anderen Zug.';
+   return;
+  }
   const p=path[at],next=advance(p,m);
   const child=p.children.find(n=>n.move===next.move)||node(next,p,null);
   p.preferred=child;go(child);
@@ -7687,7 +7783,7 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
   for(const n of p.children)add(n,n.ply==null);
   strip.scrollLeft=Math.max(0,here.offsetLeft-strip.clientWidth*.42);
  }
- function tap(s){
+ function tap(s){if(drill?.shown)return;
   const p=path[at],m=p.legal.find(x=>x.from===selected&&x.to===s);
   if(m){
    if(!m.promotion)return play(m);
@@ -7760,11 +7856,13 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
   if(a.mate)return 'Matt für '+(a.value>0?'Weiß':'Schwarz')+' in '+Math.abs(a.value);
   return (a.value>0?'+':'')+(a.value/100).toFixed(2).replace('.',',');
  }
- function show(){
+ function show(){if(drill)return;summary();
   if(!path.length)return;
   const p=path[at],rows=cache.get(p.fen),cur=rows?.[0],prev=at?cache.get(path[at-1].fen)?.[0]:null;
   grid.querySelectorAll('.v92-best-arrow').forEach(el=>el.remove());
-  const best=cur?.pv?.[0]||(p.ply!=null?(hAnalysis[p.ply]?.best||hAnalysis[p.ply-1]?.nextBest):'');
+  const mistake=p.ply!=null&&mistakes().includes(p.ply);
+  if(mistake&&by('v92ShowArrows').checked)window.drawReviewArrow(game.moves[p.ply],true);
+  const best=mistake?hAnalysis[p.ply].best:cur?.pv?.[0]||(p.ply!=null?(hAnalysis[p.ply]?.best||hAnalysis[p.ply-1]?.nextBest):'');
   if(best&&by('v92ShowArrows').checked&&p.legal.some(m=>m.from+m.to===best.slice(0,4)))window.drawReviewArrow(best);
   const bar=by('v96EvalBar'),score=!p.legal.length?(egCheck(p.board,p.side)?(p.side==='w'?-20000:20000):0):cur?.mate?Math.sign(cur.value)*20000:cur?.value??(p.ply!=null?hAnalysis[p.ply-1]?.whiteScore:null);
   const share=50+100/Math.PI*Math.atan((score||0)/180);
@@ -7786,6 +7884,7 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
    }
    return;
   }
+  if(mistake&&cur.pv[0]!==best)return;
   for(const [i,row] of rows.slice(0,1).entries()){
    const u=row.pv[0],m=p.legal.find(m=>m.from+m.to===u.slice(0,4));if(!m)continue;
    const b=document.createElement('button');
@@ -7797,7 +7896,7 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
   clearTimeout(timer);if(engine)engine.terminate();engine=null;active=null;
  }
  function fail(){dispose();broken=true;if(!panel.hidden)show()}
- function pump(){
+ function pump(){if(drill)return;
   if(!enabled||panel.hidden||broken||active||!path.length)return;
   const p=[path[at],path[at-1]].find(p=>p&&p.legal.length&&!cache.has(p.fen));
   if(!p)return;
@@ -7834,7 +7933,7 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
   engine.postMessage('position fen '+active.p.fen);
   engine.postMessage('go movetime 480');
  }
- function clearLine(){
+ function clearLine(){drill=null;by('historyReview').classList.remove('training');by('coachActions').hidden=true;
   release();dispose();cache.clear();main.length=0;path=[];at=0;selected='';game=null;
   panel.hidden=true;promo.hidden=true;picks.replaceChildren();by('lineMoves').replaceChildren();
   by('historyReview').classList.remove('exploring');
@@ -7842,13 +7941,14 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
  hPaint=function(){
   if(!hReview?.frames?.length||by('historyReview').hidden)return original();
   if(game!==hReview)init();
+  if(drill)return;
   if(!path.length||hIndex!==index)return go(main[Math.max(0,Math.min(main.length-1,hIndex))]);
   if(drag)return;
   if(flip!==(hReviewSide==='b'))return go(path[at]);
   if(path[at].ply!=null){original();highlight()}
   show();
  };
- function step(id){
+ function step(id){if(drill)return;
   const n=path[at];if(!n)return;
   if(id==='historyFirst')return go(root);
   if(id==='historyLast')return go(main[main.length-1]);
@@ -7860,6 +7960,7 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
  for(const id of ['historyFirst','historyPrev','historyNext','historyLast'])by(id).onclick=()=>step(id);
  document.addEventListener('keydown',e=>{
   if(!path.length||!grid.getClientRects().length||e.altKey||e.ctrlKey||e.metaKey||e.target.closest('input,textarea,select,[contenteditable=true]'))return;
+  if(drill){if(e.key==='Escape')endDrill();return}
   const id={ArrowLeft:'historyPrev',ArrowRight:'historyNext',Home:'historyFirst',End:'historyLast'}[e.key];
   if(id){e.preventDefault();step(id)}
   if(e.key==='Escape'){selected='';promo.hidden=true;highlight();if(path[at].ply==null)go(main[index])}
