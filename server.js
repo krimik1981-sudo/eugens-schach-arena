@@ -566,8 +566,130 @@ function databaseReady() {
   }
   return readiness;
 }
+function awardSummary(doc={},online={}){
+ const games=Object.values(doc.games||{}).sort((a,b)=>a.t-b.t);
+ let wins=online.wins||0,xp=wins*80+(online.draws||0)*35+(online.losses||0)*10,streak=0,peak=0,cpu=0;
+ const ids=new Set(),add=k=>ids.add(k);
+ if(wins)add('friend');
+ for(const g of games){
+  if(g.c){
+   xp+=g.r===1?20+(g.c===9?1:g.c)*6:g.r===0?15:5;
+   if(g.r===1){wins++;cpu++;if(g.c<=8)add('cpu'+g.c)}
+   streak=g.r<0?0:streak+1;peak=Math.max(peak,streak);
+  }
+  for(const f of g.f||[])add(f);
+ }
+ const count=[1,2,3,4,5,6,7,8].filter(n=>ids.has('cpu'+n)).length;
+ if(count===8)add('cup');
+ if(peak>=10)add('streak');
+ for(const n of [10,25,50,100,250,500,1000])if(wins>=n)add('wins'+n);
+ const level=Math.min(100,1+Math.floor(xp/150));
+ const title=[[100,'Legende'],[50,'Großmeister'],[40,'Meister'],[30,'Stratege'],[20,'Ritter'],[10,'Taktiker'],[5,'Schachschüler'],[1,'Anfänger']].find(x=>level>=x[0])[1];
+ const earned=[...ids],favorites=[...new Set(doc.fav||[])].filter(x=>ids.has(x)).slice(0,3);
+ return {wins,cpu,xp,level,title,earned,count,peak,favorites:doc.fav?favorites:earned.slice(-3),rating:online.rating||null,online:online.wins||0};
+}
+
+// Private per-account game ledger. Only aggregate awards leave the server.
+const prizeBucket='arena-medals-v1',prizeLocks=new Map();
+let prizeInit,prizeRanking;
+async function prizeStore(route,method='GET',data){
+ const headers={apikey:SECRET,'Content-Type':'application/json'};
+ if(!SECRET.startsWith('sb_secret_'))headers.Authorization='Bearer '+SECRET;
+ if(method==='POST'&&route.startsWith('object/'))headers['x-upsert']='true';
+ const r=await fetch(BASE+'/storage/v1/'+route,{method,headers,body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(10000)});
+ const body=await r.json().catch(()=>null);
+ if(!r.ok){
+  if(method==='GET'&&(r.status===404||String(body?.statusCode)==='404'||body?.error==='not_found'||/^(Bucket|Object) not found$/i.test(body?.message||'')))return null;
+  if(route==='bucket'&&(r.status===409||body?.error==='Duplicate'))return {};
+  throw Error('Medaillenspeicher nicht erreichbar');
+ }
+ if(!body)throw Error('Ungültige Speicherantwort');
+ return body;
+}
+async function prizeReady(){
+ if(!prizeInit)prizeInit=(async()=>{
+  const existing=await prizeStore('bucket/'+prizeBucket);
+  if(existing?.public)throw Error('Privater Speicher erforderlich');
+  if(!existing)await prizeStore('bucket','POST',{id:prizeBucket,name:prizeBucket,public:false});
+ })().catch(e=>{prizeInit=null;throw e});
+ return prizeInit;
+}
+async function prizeDoc(id){
+ await prizeReady();
+ const data=await prizeStore('object/'+prizeBucket+'/'+id+'.json');
+ if(data&&!data.games)throw Error('Ungültige Sammlung');
+ return data||{games:{}};
+}
+async function prizeUpdate(id,v){
+ const prior=prizeLocks.get(id)||Promise.resolve();
+ const task=prior.catch(()=>{}).then(async()=>{
+  const doc=await prizeDoc(id);
+  if(Array.isArray(v.fav))doc.fav=[...new Set(v.fav.filter(x=>typeof x==='string'&&/^[a-z0-9]{1,16}$/.test(x)))].slice(0,3);
+  for(const [k,g] of Object.entries(v.games||{}).slice(0,60)){
+   if(!/^(eugen|live)-[a-z0-9-]{5,90}$/.test(k))continue;
+   if(g===null){delete doc.games[k];continue}
+   if(!g||k.startsWith('live-')!==(g.c===0)||![1,0,-1].includes(g.r)||!Number.isInteger(g.c)||g.c<0||g.c>9||!Number.isSafeInteger(g.t)||!Array.isArray(g.f))continue;
+   const f=[...new Set(g.f.filter(x=>['fast','queen','knight','pawn','fort','perfect','back','tactic','secret'].includes(x)))];
+   doc.games[k]={c:g.c,r:g.r,t:g.t,f};
+  }
+  if(JSON.stringify(doc).length>3000000)throw Error('Sammlung voll');
+  await prizeStore('object/'+prizeBucket+'/'+id+'.json','POST',doc);
+  prizeRanking=null;
+  return doc;
+ });
+ prizeLocks.set(id,task);
+ try{return await task}finally{if(prizeLocks.get(id)===task)prizeLocks.delete(id)}
+}
+async function prizePublic(person,ratings,doc){
+ const summary=awardSummary(doc||await prizeDoc(person.id),ratings.get(person.id));
+ return {name:person.name,code:person.code,...summary};
+}
+async function prizeBoard(ratings){
+ if(prizeRanking&&prizeRanking.until>Date.now())return prizeRanking.data;
+ const data=(async()=>{
+  const list=[];
+  for(let offset=0;;offset+=100){
+   const people=await accounts({select:'id,name,code',order:'id.asc',limit:100,offset});
+   for(let j=0;j<people.length;j+=5){
+    const group=await Promise.all(people.slice(j,j+5).map(p=>prizePublic(p,ratings)));
+    list.push(...group.filter(x=>x.xp||x.earned.length));
+   }
+   if(people.length<100)break;
+  }
+  return list;
+ })().catch(e=>{prizeRanking=null;throw e});
+ prizeRanking={data,until:Date.now()+60000};
+ return data;
+}
+async function prizeEndpoint(req,res,url){
+ const id=authId(req);
+ if(!id)return reply(res,401,{error:'Bitte anmelden'});
+ const me=await findId(id);
+ if(!me)return reply(res,401,{error:'Bitte anmelden'});
+ const action=url.pathname.split('/').pop();
+ try{
+  const ratings=await chessRatings();
+  if(req.method==='GET'&&action==='board')return reply(res,200,{players:await prizeBoard(ratings)});
+  if(req.method==='GET'&&action==='profile'){
+   const code=url.searchParams.get('code');
+   if(code&&!/^EF-[a-f0-9]{18}$/i.test(code))return reply(res,400,{error:'Spielercode ungültig'});
+   const person=code?await findCode(code):me;
+   if(!person)return reply(res,404,{error:'Spieler unbekannt'});
+   return reply(res,200,await prizePublic(person,ratings));
+  }
+  if(req.method==='POST'&&action==='sync'){
+   let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>24000)return reply(res,413,{error:'Zu groß'})}
+   const v=JSON.parse(raw);
+   if(v.code!==me.code)return reply(res,403,{error:'Profil gewechselt'});
+   return reply(res,200,await prizePublic(me,ratings,await prizeUpdate(id,v)));
+  }
+  return reply(res,404,{error:'Unbekannt'});
+ }catch{return reply(res,503,{error:'Medaillen momentan nicht synchronisiert'})}
+}
+
 async function handle(req,res) {
   const url=new URL(req.url,'http://localhost');
+  if(url.pathname.startsWith('/api/medals/'))return prizeEndpoint(req,res,url);
   if(url.pathname.startsWith('/api/avatar/'))return avatarEndpoint(req,res,url);
   if(url.pathname==='/profilbild'||url.pathname==='/profilbild.html'){
     if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405);return res.end();}
