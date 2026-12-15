@@ -914,7 +914,7 @@ body{background:var(--arena62-bg)}
   if(latest?.outgoing?.length){const p=document.createElement('p');p.textContent='Gesendete Anfragen: '+latest.outgoing.map(r=>r.to.name).join(', ');out.appendChild(p)}
   const serverList=$('arena77-friends');if(serverList){serverList.replaceChildren();const fs=latest?.friends||[];
     if(!fs.length){const p=document.createElement('p');p.textContent='Noch keine bestätigten Freunde. Sende unten eine Freundschaftsanfrage.';serverList.append(p)}
-    fs.forEach(f=>{const r=document.createElement('div');r.className='arena77-friend';const name=document.createElement('div');const bold=document.createElement('strong');bold.textContent='♟ '+f.name;const code=document.createElement('small');code.textContent=f.code;name.append(bold,code);const b=document.createElement('button');b.type='button';b.textContent='Entfernen';b.onclick=async()=>{if(!confirm(f.name+' wirklich aus der Freundesliste entfernen?'))return;b.disabled=true;try{await remove(f.code)}catch(e){msg(e.message)}finally{b.disabled=false}};const inviteChess=document.createElement('button');inviteChess.type='button';inviteChess.textContent='♟ Schach';inviteChess.title='Zum Schach einladen';inviteChess.onclick=()=>window.ArenaInvitesV80?.invite(f,'chess');const inviteDame=document.createElement('button');inviteDame.type='button';inviteDame.textContent='⛀ Dame';inviteDame.title='Zu Dame einladen';inviteDame.onclick=()=>window.ArenaInvitesV80?.invite(f,'dame');r.append(name,inviteChess,inviteDame,b);serverList.append(r)})
+    fs.forEach(f=>{const r=document.createElement('div');r.className='arena77-friend';const name=document.createElement('div');const bold=document.createElement('strong');bold.textContent='♟ '+f.name;const code=document.createElement('small');code.textContent=f.code;name.append(bold,code);const medals=document.createElement('button');medals.type='button';medals.textContent='Medaillen';medals.onclick=()=>window.arenaPrizes?.other(f.code);bold.style.cursor='pointer';bold.onclick=medals.onclick;name.append(medals);const b=document.createElement('button');b.type='button';b.textContent='Entfernen';b.onclick=async()=>{if(!confirm(f.name+' wirklich aus der Freundesliste entfernen?'))return;b.disabled=true;try{await remove(f.code)}catch(e){msg(e.message)}finally{b.disabled=false}};const inviteChess=document.createElement('button');inviteChess.type='button';inviteChess.textContent='♟ Schach';inviteChess.title='Zum Schach einladen';inviteChess.onclick=()=>window.ArenaInvitesV80?.invite(f,'chess');const inviteDame=document.createElement('button');inviteDame.type='button';inviteDame.textContent='⛀ Dame';inviteDame.title='Zu Dame einladen';inviteDame.onclick=()=>window.ArenaInvitesV80?.invite(f,'dame');r.append(name,inviteChess,inviteDame,b);serverList.append(r)})
   }
  }
  function init(){
@@ -1233,6 +1233,7 @@ body{background:var(--arena62-bg)}
  function paint(game){const p=peers[game],el=view(game);if(!el)return;
   const ready=!!p?.connected?.(),op=p?.remote;
   const label=el.querySelector('.arena70-opponent'),menu=el.querySelector('.arena70-menu'),add=el.querySelector('.arena70-add');
+  if(game==='chess')window.arenaPrizes?.live(el,ready?op?.code:null);
   label.disabled=!ready||!op;label.textContent=ready?(op?'👤 '+op.name+' ▾':'👤 Gegner wird erkannt …'):'👤 Gegner nicht verbunden';
   if(!ready||!op)menu.hidden=true;
   const mine=read(FRIENDS,[]);const already=Array.isArray(mine)&&mine.some(f=>f.code===op?.code);
@@ -1619,6 +1620,7 @@ body{background:var(--arena62-bg)}
     <button type="button" class="v118-tile" id="v118Stats"><span aria-hidden="true">🏆</span><strong>Statistik</strong><small>Spielergebnisse</small></button>
   </div>
  </section>
+ <button type="button" id="prShelf">Meine Medaillen</button>
  <div class="v87-tiles">
   <section class="v87-tile"><h3>👥 Freunde &amp; Einladungen</h3><p>Verwalte deine Freunde und fordere sie zu Schach oder Dame heraus.</p><button type="button" data-open="openProfiles" class="v87-gold">Freundesliste öffnen →</button><button type="button" id="v87OpenEmail" class="v87-outline">✉ Einladung per E-Mail</button></section>
   <section class="v87-tile"><h3>📚 Gespeicherte Partien</h3><p>Sieh dir deine gespeicherten Partien an und analysiere deine Züge.</p><button type="button" data-open="openHistoryHome" class="v87-gold">Partien ansehen →</button></section>
@@ -2358,6 +2360,7 @@ function egStockFailure(msg){
  clearTimeout(egTimer);egStockGeneration++;
  $('eugenLevelLabel').textContent='Lokaler Ersatz';
  $('eugenTitle').textContent='Schach · '+egProfile().name+' (Ersatz)';
+ if(hCurrent)hCurrent.fallback=true;
  egStockFailed=true;egStockReady=false;egStockBusy=false;
  if(egStockWorker){try{egStockWorker.terminate()}catch(e){}egStockWorker=null}
  if(egStockWorkerURL){URL.revokeObjectURL(egStockWorkerURL);egStockWorkerURL=null}
@@ -2840,7 +2843,7 @@ window.ArenaV161Presence=(()=>{
  $l('v115Analyse').addEventListener('click',()=>{
   if(!outcome){setStatus('Analyse ist erst nach dem Ende der Partie verfügbar.');return;}
   const saved=(hLive&&Array.isArray(hLive.moves)&&Array.isArray(hLive.frames)&&hLive.frames.length===hLive.moves.length+1&&hLive.moves.length)?hLive:null;
-  const fresh=(liveMoves.length&&liveFrames.length===liveMoves.length+1)?{id:liveRecordId||'live-'+Date.now(),date:Date.now(),mode:'live',playerSide:side,moves:[...liveMoves],frames:[...liveFrames],result:outcome?outText():'Laufend'}:null;
+  const fresh=(liveMoves.length&&liveFrames.length===liveMoves.length+1)?{id:liveRecordId||'live-'+Date.now(),date:Date.now(),mode:'live',awardOwner:hLive?.awardOwner,playerSide:side,moves:[...liveMoves],frames:[...liveFrames],result:outcome?outText():'Laufend'}:null;
   // v189: use the just-finished board first; recover the identical archived match if needed.
   const archived=Array.isArray(hGames)?hGames.find(g=>g&&g.id===liveRecordId&&g.moves?.length&&g.frames?.length===g.moves.length+1):null;
   const game=fresh||archived||saved;
@@ -3198,13 +3201,13 @@ function hUniqueId(){return 'eugen-'+Date.now().toString(36)+'-'+Math.random().t
 function hFenFrom(board,white,castle,ep,half,full){let ranks=[];for(let rank=8;rank>=1;rank--){let row='',empty=0;for(let f=0;f<8;f++){let pc=board['abcdefgh'[f]+rank];if(pc){if(empty){row+=empty;empty=0}row+=pc}else empty++}if(empty)row+=empty;ranks.push(row)}return ranks.join('/')+' '+(white?'w':'b')+' '+(castle||'-')+' '+(ep||'-')+' '+half+' '+full}
 function hFenCurrent(){return hFenFrom(egBoard,egWhite,egCastle,egEP,egHalf,egFull)}
 function hLabel(g){return new Date(g.date).toLocaleString('de-DE')+' · '+(egLevels[g.mode]||({beginner:'Anfänger',intermediate:'Fortgeschrittene',expert:'Profi',live:'Live gegen Freund'})[g.mode||'beginner'])}
-function historyLiveReset(id,side){if(hLive&&hLive.moves.length)hArchive(hLive);hLive={id,date:Date.now(),mode:'live',playerSide:typeof side!=='undefined'?side:'w',moves:[],frames:[],result:'Laufend'};hWrite('eugens_arena_livecurrent_v1',hLive)}
-function historyLiveSync(id,moves,frames,result,side){if(!Array.isArray(moves)||!Array.isArray(frames)||frames.length!==moves.length+1)return;if(!hLive||hLive.id!==id){if(hLive&&hLive.moves.length)hArchive(hLive);hLive={id,date:Date.now(),mode:'live',playerSide:typeof side!=='undefined'?side:'w',moves:[],frames:[],result:'Laufend'}}if(side==='w'||side==='b')hLive.playerSide=side;hLive.moves=[...moves];hLive.frames=[...frames];hLive.result=result||'Laufend';hWrite('eugens_arena_livecurrent_v1',hLive);if(result)hArchive(hLive)}
-function hArchive(g){if(!g||!g.moves||!g.moves.length)return;hGames=hGames.filter(x=>x.id!==g.id);hGames.unshift(JSON.parse(JSON.stringify(g)));hGames=hGames.slice(0,40);hWrite(HISTORY_KEY,hGames)}
+function historyLiveReset(id,side){if(hLive&&hLive.moves.length)hArchive(hLive);hLive={id,awardOwner:window.arenaPrizes?.owner(),date:Date.now(),mode:'live',playerSide:typeof side!=='undefined'?side:'w',moves:[],frames:[],result:'Laufend'};hWrite('eugens_arena_livecurrent_v1',hLive)}
+function historyLiveSync(id,moves,frames,result,side){if(!Array.isArray(moves)||!Array.isArray(frames)||frames.length!==moves.length+1)return;if(!hLive||hLive.id!==id){if(hLive&&hLive.moves.length)hArchive(hLive);hLive={id,awardOwner:window.arenaPrizes?.owner(),date:Date.now(),mode:'live',playerSide:typeof side!=='undefined'?side:'w',moves:[],frames:[],result:'Laufend'}}if(side==='w'||side==='b')hLive.playerSide=side;hLive.moves=[...moves];hLive.frames=[...frames];hLive.result=result||'Laufend';hWrite('eugens_arena_livecurrent_v1',hLive);if(result)hArchive(hLive)}
+function hArchive(g){if(!g||!g.moves||!g.moves.length)return;hGames=hGames.filter(x=>x.id!==g.id);hGames.unshift(JSON.parse(JSON.stringify(g)));hGames=hGames.slice(0,40);hWrite(HISTORY_KEY,hGames);window.arenaPrizes?.record(g)}
 function historyBeforeEugenReset(){if(hCurrent&&hCurrent.moves.length){hArchive(hCurrent)}hCurrent=null}
-function historyEugenReset(){hCurrent={id:hUniqueId(),date:Date.now(),mode:egMode,playerSide:egHuman,moves:[],frames:[hFenCurrent()],result:'Laufend'};hWrite(HISTORY_CURRENT,hCurrent)}
+function historyEugenReset(){hCurrent={id:hUniqueId(),awardOwner:window.arenaPrizes?.owner(),date:Date.now(),mode:egMode,playerSide:egHuman,moves:[],frames:[hFenCurrent()],result:'Laufend'};hWrite(HISTORY_CURRENT,hCurrent)}
 function historyAfterEugenMove(m){if(!hCurrent)historyEugenReset();hCurrent.mode=egMode;hCurrent.playerSide=hCurrent.playerSide||egHuman;hCurrent.moves.push(m.from+m.to+(m.promotion||''));hCurrent.frames.push(hFenCurrent());if(egGameOver){hCurrent.result=H('eugenStatus').textContent;hArchive(hCurrent)}hWrite(HISTORY_CURRENT,hCurrent)}
-function historyEugenUndo(){if(!hCurrent)return;hCurrent.moves=hCurrent.moves.slice(0,egHistory.length);hCurrent.frames=hCurrent.frames.slice(0,hCurrent.moves.length+1);hCurrent.result='Laufend';hWrite(HISTORY_CURRENT,hCurrent);hGames=hGames.filter(g=>g.id!==hCurrent.id);hWrite(HISTORY_KEY,hGames)}
+function historyEugenUndo(){if(!hCurrent)return;window.arenaPrizes?.record(hCurrent,true);hCurrent.moves=hCurrent.moves.slice(0,egHistory.length);hCurrent.frames=hCurrent.frames.slice(0,hCurrent.moves.length+1);hCurrent.result='Laufend';hWrite(HISTORY_CURRENT,hCurrent);hGames=hGames.filter(g=>g.id!==hCurrent.id);hWrite(HISTORY_KEY,hGames)}
 function hShow(forceReview=false){
  // v188: v158 moved historyView INSIDE the profile Archive pane. Never hide courseHome,
  // because doing so hides the complete Stockfish analysis UI on every device.
@@ -3374,7 +3377,7 @@ async function hAnalyze(){
   progress.textContent=(skipped||done<total)?'⚠️ '+done+' von '+total+' Zügen bewertet. Analyse unvollständig: über „Analyse starten“ kannst du fehlende Züge erneut prüfen.':'✅ Analyse abgeschlossen: '+done+' Züge. Tippe auf einen Zug oder den Bewertungsgraphen.';
  }catch(error){
   if(run===hCancel){hV91Save(game);hDrawEvaluation();progress.textContent='⚠️ Analyse unterbrochen: '+error.message+'. Bereits bewertete Züge gespeichert. Über „Analyse fortsetzen“ erneut versuchen.'}
- }finally{if(run===hCancel){hCancelAnalysis();if(button)button.disabled=false}}
+ }finally{if(run===hCancel){window.arenaPrizes?.record(game);hCancelAnalysis();if(button)button.disabled=false}}
 }
 /* Analyse 2.1: erweiterte Lichess-inspirierte Auswertung */
 (function(){
@@ -8066,4 +8069,278 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
  by('historyBack').addEventListener('click',clearLine,true);
  document.addEventListener('click',e=>{if(e.target.closest('#v111BackList'))clearLine()},true);
 })();
-</script></body></html>
+</script><style>
+#prShelf,.prBox{background:radial-gradient(ellipse at 50% 0,#223751,#0b172a 68%);color:#f8efd9;border:1px solid #aa844e;border-radius:18px;font:14px/1.4 system-ui;box-sizing:border-box}
+#prShelf{width:100%;margin:12px 0;padding:14px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:left}
+#prShelf strong,.prBox h2{color:#f5d399;font:700 21px Georgia,serif}
+.prJewel{display:inline-block;width:clamp(36px,6vw,64px);height:auto;vertical-align:middle;filter:drop-shadow(0 3px 4px #0009)}
+.prLocked{filter:grayscale(1);opacity:.37}
+#prHall{margin:auto;padding:0;width:min(94vw,850px);max-width:94vw;max-height:90dvh;overflow:auto;overscroll-behavior:contain}
+#prHall::backdrop{background:#020815d9}
+#prHall header{display:flex;gap:6px;position:sticky;top:0;z-index:3;align-items:center;background:#101c30;padding:10px;border-bottom:1px solid #86704e}
+#prHall button,#prHall select,.prLink{font:600 14px system-ui;color:#f8dca8;background:#182c45;border:1px solid #826b45;border-radius:11px;padding:9px;min-height:40px;cursor:pointer}
+#prHall header button:last-child{margin-left:auto}
+#prBody{padding:14px;text-align:center}
+#prBody h2{margin:8px 0;overflow-wrap:anywhere}
+#prBody p,#prBody small,#prShelf small{display:block;color:#bbcadd;margin:6px 0;font-size:13px}
+#prBody h3{text-align:left;color:#f4cd82;font:600 19px Georgia,serif;margin:20px 0 9px}
+.prGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,44%),1fr));gap:8px}
+#prBody .prCard{border-radius:14px;background:linear-gradient(145deg,#243851,#0a1425);min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;align-items:center;padding:10px 6px;border:1px solid #615337;font-size:14px}
+#prBody .prCard:disabled{opacity:1;cursor:default}
+#prBody .prStar{border-color:#f3c772;box-shadow:inset 0 0 18px #eeaf3826}
+.prCard .prJewel{width:min(100%,108px)}
+.prCard small{flex:1}
+#prBody progress{width:85%;height:7px;accent-color:#e4b25d}
+#prBody .prRow{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0;overflow-wrap:anywhere}
+.prMini{white-space:nowrap;display:inline-flex;align-items:center}
+.prFace{width:45px;height:45px;border:2px solid #d5ab64;border-radius:50%;object-fit:cover}
+.prGold{box-shadow:0 0 0 3px #714515,0 0 0 5px #f6d893,0 0 20px #f6b83e88}
+.prLink{display:block;width:100%;margin:5px auto;white-space:normal!important}
+#prLive{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px}
+#prLive[hidden],#prToast[hidden]{display:none!important}
+#prToast{position:fixed;z-index:2147483646;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(92vw,400px);text-align:center;padding:14px;pointer-events:none;animation:prRise .45s ease-out}
+#prToast i{position:absolute;top:0;width:5px;height:9px;background:#ffe4a0;animation:prFall 1.8s ease-in both}
+@keyframes prRise{from{opacity:0;transform:translate(-50%,-20px)}}
+@keyframes prFall{to{transform:translateY(145px) rotate(450deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){#prToast,#prToast i{animation:none}}
+</style>
+<dialog id="prHall" class="prBox" aria-label="Medaillen"><header><button id="prMine">Meine Medaillen</button><button id="prBoard">Rangliste</button><button id="prClose" aria-label="Schließen">×</button></header><div id="prBody"></div></dialog>
+<div id="prToast" hidden class="prBox" role="status"></div>
+<script>
+(()=>{
+const id=x=>document.getElementById(x),hall=id('prHall'),body=id('prBody'),shelf=id('prShelf');
+
+function awardSummary(doc={},online={}){
+ const games=Object.values(doc.games||{}).sort((a,b)=>a.t-b.t);
+ let wins=online.wins||0,xp=wins*80+(online.draws||0)*35+(online.losses||0)*10,streak=0,peak=0,cpu=0;
+ const ids=new Set(),add=k=>ids.add(k);
+ if(wins)add('friend');
+ for(const g of games){
+  if(g.c){
+   xp+=g.r===1?20+(g.c===9?1:g.c)*6:g.r===0?15:5;
+   if(g.r===1){wins++;cpu++;if(g.c<=8)add('cpu'+g.c)}
+   streak=g.r<0?0:streak+1;peak=Math.max(peak,streak);
+  }
+  for(const f of g.f||[])add(f);
+ }
+ const count=[1,2,3,4,5,6,7,8].filter(n=>ids.has('cpu'+n)).length;
+ if(count===8)add('cup');
+ if(peak>=10)add('streak');
+ for(const n of [10,25,50,100,250,500,1000])if(wins>=n)add('wins'+n);
+ const level=Math.min(100,1+Math.floor(xp/150));
+ const title=[[100,'Legende'],[50,'Großmeister'],[40,'Meister'],[30,'Stratege'],[20,'Ritter'],[10,'Taktiker'],[5,'Schachschüler'],[1,'Anfänger']].find(x=>level>=x[0])[1];
+ const earned=[...ids],favorites=[...new Set(doc.fav||[])].filter(x=>ids.has(x)).slice(0,3);
+ return {wins,cpu,xp,level,title,earned,count,peak,favorites:doc.fav?favorites:earned.slice(-3),rating:online.rating||null,online:online.wins||0};
+}
+const awards=[
+ ...['Bronze','Silber','Gold','Diamant','Schachritter','Schachkönig','Schachmeister','Schachlegende'].map((name,i)=>['cpu'+(i+1),name,'Besiege '+egLevels['cpu'+(i+1)],'♟♞♝♜♘♛♚♕'[i]]),
+ ['cup','Bezwinger aller Gegner','Alle acht Computerstufen besiegen','♔'],
+ ['fast','Blitzsieg','In höchstens 10 eigenen Zügen gewinnen','ϟ'],
+ ['tactic','Taktikgenie','Über 95 % Genauigkeit bei mindestens 10 eigenen Zügen','✦'],
+ ['queen','Damenopfer','Nach einem Damenverlust ohne direkten Damentausch gewinnen','♛'],
+ ['knight','Springerheld','Mit einem Springer mattsetzen','♞'],
+ ['pawn','Bauernheld','Mit einem Bauern mattsetzen','♟'],
+ ['fort','Festung','Ohne Figurenverlust gewinnen','♜'],
+ ['streak','Unbesiegbar','10 Computerpartien in Folge ohne Niederlage','X'],
+ ['back','Comeback','Nach mindestens 5 Bauern Rückstand laut Analyse gewinnen','↗'],
+ ['perfect','Perfektion','Gewinnen ohne bewerteten Verlust ab 0,75 Bauern','♔'],
+ ['friend','Freundschaft','Eine bestätigte Schachpartie gegen einen Freund gewinnen','♞'],
+ ...[10,25,50,100,250,500,1000].map(n=>['wins'+n,n+' Siege','Gegen Computer und Freunde gewinnen',String(n)]),
+ ['secret','Mitternachtskrone','Als Schwarz in höchstens 10 Zügen mattsetzen','☾']
+];
+let serial=0;
+function jewel(key,locked=false){
+ const i=awards.findIndex(a=>a[0]===key);if(i<0)return '';
+ const id='gem'+(++serial),glyph=awards[i][3];
+ const [light,mid,deep]=i===0?['#ffe2be','#be7549','#502514']:i===1?['#fff','#b9cbda','#394763']:i===3?['#edffff','#62dced','#1d5089']:['#fff6c2','#e1aa48','#693708'];
+ const tint=['#98482a','#537293','#b27619','#278fa7','#237d62','#912744','#523993','#ab292e','#0f7d72'][i%9];
+ const points=(n,r,b)=>Array.from({length:2*n},(_,k)=>{const a=k*Math.PI/n,R=k%2?b:r;return (60+R*Math.sin(a)).toFixed(2)+','+(69-R*Math.cos(a)).toFixed(2)}).join(' ');
+ const metal='url(#'+id+'m)',face='url(#'+id+'f)',size=glyph.length===4?21:glyph.length===3?26:glyph.length===2?31:43;
+ return `<svg class="prJewel ${locked?'prLocked':''}" viewBox="0 0 120 130" aria-hidden="true">
+ <defs><linearGradient id="${id}m" x2=".82" y2="1"><stop stop-color="${deep}"/><stop offset=".18" stop-color="${mid}"/><stop offset=".34" stop-color="${light}"/><stop offset=".51" stop-color="${mid}"/><stop offset=".66" stop-color="${deep}"/><stop offset=".83" stop-color="${light}"/><stop offset="1" stop-color="${mid}"/></linearGradient>
+ <radialGradient id="${id}f" cx=".35" cy=".2" r=".82"><stop stop-color="${tint}"/><stop offset=".7" stop-color="#102035"/><stop offset="1" stop-color="#040916"/></radialGradient></defs>
+ <path d="M25 4H95L80 41H40Z" fill="${tint}" stroke="${mid}" stroke-width="2"/><path d="M35 5L49 37M85 5L71 37" stroke="${light}" stroke-width="4"/><rect x="22" y="2" width="76" height="6" rx="3" fill="${metal}"/>
+ <polygon points="${points(8,56,39)}" fill="${deep}" stroke="${light}" stroke-width="1.5"/>
+ <polygon points="${points(16,53,35)}" fill="${metal}" stroke="${mid}"/>
+ ${Array.from({length:16},(_,k)=>'<path d="M60 17L66 34L60 31Z" transform="rotate('+22.5*k+' 60 69)" fill="'+deep+'" opacity=".65"/>').join('')}
+ <circle cx="60" cy="69" r="41" fill="${metal}" stroke="${deep}"/><circle cx="60" cy="69" r="37" fill="${face}" stroke="${light}"/>
+ <circle cx="60" cy="69" r="34" fill="none" stroke="${mid}" stroke-width="2" stroke-dasharray="1 3.45"/><circle cx="60" cy="69" r="30" fill="none" stroke="${metal}"/>
+ <g font-family="Georgia,DejaVu Sans,serif" text-anchor="middle" font-weight="bold" font-size="${size}"><text x="60" y="${71+size*.33}" fill="#000">${glyph}</text><text x="60" y="${68+size*.33}" fill="${metal}" stroke="${light}" stroke-width=".55">${glyph}</text></g>
+ <path d="M33 59Q43 30 82 48Q55 41 33 59" fill="#fff" opacity=".36"/>
+ <path d="M60 101L67 108L60 116L53 108Z" fill="${tint}" stroke="${light}"/><path d="M54 108L60 102V108Z" fill="#fff" opacity=".8"/></svg>`;
+}
+function resultFor(g){
+ if(!g?.moves?.length||!g.result||/Laufend/i.test(g.result)||!['w','b'].includes(g.playerSide))return;
+ const side=g.playerSide,w=side==='w',text=g.result;
+ let r;
+ if(/Remis|Patt|unentschieden/i.test(text))r=0;
+ else if(/Du hast Eugen besiegt/i.test(text))r=1;
+ else if(/Eugen hat gewonnen|Du hast aufgegeben/i.test(text))r=-1;
+ else if(/Weiß gewinnt|Schwarz gewinnt/i.test(text))r=/Weiß gewinnt/i.test(text)===w?1:-1;
+ else return;
+ const live=g.mode==='live',tier=Number(/^cpu([1-8])$/.exec(g.mode)?.[1])||9;
+ const c=live?0:g.fallback?9:tier;
+ const f=[],own=[],analysis=hV91Load(g);
+ let lost=false,queen=false;
+ const count=(b,s)=>Object.values(b).filter(x=>egSide(x)===s).length;
+ for(let i=0;i<g.moves.length;i++){
+  const fen=g.frames[i];if(!fen||!g.frames[i+1])return;
+  if(fen.split(' ')[1]===side){own.push(i);continue}
+  const a=hBoardFromFen(fen),b=hBoardFromFen(g.frames[i+1]);
+  if(count(a,side)>count(b,side))lost=true;
+  const q=w?'Q':'q',enemy=w?'q':'Q';
+  if(Object.values(a).includes(q)&&!Object.values(b).includes(q)&&Object.values(a).includes(enemy)&&Object.values(hBoardFromFen(g.frames[i+2]||g.frames[i+1])).includes(enemy))queen=true;
+ }
+ if(r===1){
+  if(own.length&&own.length<=10)f.push('fast');
+  if(!lost)f.push('fort');if(queen)f.push('queen');
+  const end=g.frames.at(-1),[,turn,castle,ep]=end.split(' '),p=hBoardFromFen(end);
+  if(turn!==side&&egCheck(p,turn)&&!egLegal(p,turn,ep,castle).length){
+   const sq=g.moves.at(-1).slice(2,4),piece=p[sq]?.toLowerCase();
+   if(piece==='n'||piece==='p'){
+    const king=Object.keys(p).find(k=>p[k]===(w?'k':'K'));
+    if(king&&egAttack({[sq]:p[sq]},king,side))f.push(piece==='n'?'knight':'pawn');
+   }
+   if(!w&&own.length<=10)f.push('secret');
+  }
+  if(analysis.some(a=>Number.isFinite(a?.whiteScore)&&a.whiteScore*(w?1:-1)<=-500))f.push('back');
+ }
+ if(own.length&&own.every(i=>Number.isFinite(analysis[i]?.drop)&&!analysis[i].skipped)){
+  const drops=own.map(i=>Math.max(0,analysis[i].drop));
+  if(own.length>=10&&drops.reduce((v,d)=>v+Math.exp(-d/210),0)/own.length>.95)f.push('tactic');
+  if(r===1&&drops.every(d=>d<75))f.push('perfect');
+ }
+ return {c,t:g.date,r,f};
+}
+const token=()=>localStorage.getItem('arena71_token')||'';
+function owner(){return token()?window.ArenaFriendsV71?.profile()?.code||'pending':'guest'}
+const read=(key,d)=>{try{return JSON.parse(localStorage.getItem(key))||d}catch{return d}};
+let doc,who,personal,remote,view='',status='',version=0,timer,toastTimer,requestId=0;
+function save(){try{localStorage.setItem('medals.v1.'+who,JSON.stringify(doc))}catch{status='Speicher voll · Sicherung ausstehend'}}
+function load(){
+ if(who===owner())return;
+ who=owner();version++;doc=read('medals.v1.'+who,{games:{},pending:{}});remote=doc.remote;personal=remote||awardSummary(doc);status='';view='';if(hall.open)hall.close();
+}
+async function api(route,data){
+ const r=await fetch('/api/medals/'+route,{method:data?'POST':'GET',headers:{Authorization:'Bearer '+token(),'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined});
+ if(!r.ok)throw Error('Keine Verbindung');return r.json();
+}
+function celebrate(keys){
+ if(!keys.length)return;
+ const box=id('prToast');box.hidden=false;
+ box.innerHTML=jewel(keys[0])+'<br><b>'+keys.map(k=>awards.find(a=>a[0]===k)?.[1]).join(' · ')+'</b><br>Freigeschaltet!'+Array.from({length:18},(_,i)=>'<i style="left:'+i*5.7+'%;animation-delay:'+Math.random()*.6+'s;background:'+(i%2?'#e4ad55':'#5bebdb')+'"></i>').join('');
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>box.hidden=true,4200);
+ try{const ctx=new AudioContext();[523,659,784].forEach((v,i)=>{const a=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime+i*.11;a.frequency.value=v;gain.gain.setValueAtTime(.035,t);gain.gain.exponentialRampToValueAtTime(.0001,t+.4);a.connect(gain);gain.connect(ctx.destination);a.start(t);a.stop(t+.4)});setTimeout(()=>ctx.close(),1100)}catch{}
+}
+function update(p,notify){
+ const old=personal?.earned||[];personal=p;
+ if(notify)celebrate(p.earned.filter(k=>!old.includes(k)));
+ renderShelf();if(view==='mine')collection(p,true);
+}
+function schedule(){clearTimeout(timer);timer=setTimeout(()=>sync(),450)}
+async function sync(){
+ load();if(who==='guest'||who==='pending'){renderShelf();return}
+ const seq=++version,code=who,keys=Object.keys(doc.pending).slice(0,60);
+ const change=keys.length||doc.pick;
+ try{
+  const data=change?{code,games:Object.fromEntries(keys.map(k=>[k,doc.games[k]||null])),fav:doc.pick?doc.fav:undefined}:null;
+  const p=await api(change?'sync':'profile',data);
+  if(seq!==version||code!==owner()||p.code!==code)return;
+  keys.forEach(k=>delete doc.pending[k]);doc.pick=false;status='';const notify=!!remote||!!change;remote=doc.remote=p;save();update(p,notify);
+  if(Object.keys(doc.pending).length)schedule();
+ }catch{if(seq===version){status='Cloud-Abgleich ausstehend · Neue Ergebnisse auf diesem Gerät vorgemerkt';renderShelf();if(view==='mine')collection(personal,true)}}
+}
+function record(g,undo=false){
+ load();if(!g||g.awardOwner!==who||who==='pending')return;
+ const row=undo?null:resultFor(g);if(!undo&&!row)return;
+ const old=doc.games[g.id];
+ if(row&&old)row.f=[...new Set([...old.f,...row.f])];
+ if(JSON.stringify(old||null)===JSON.stringify(row))return;
+ if(row)doc.games[g.id]=row;else delete doc.games[g.id];
+ if(who!=='guest')doc.pending[g.id]=1;
+ version++;save();
+ if(!remote||who==='guest')update(awardSummary(doc),true);
+ if(who!=='guest')schedule();
+}
+window.arenaPrizes={owner,record:(...args)=>{try{record(...args)}catch{status='Auswertung ausstehend'}}};
+
+function safe(v){return String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')}
+function medals(p){return '<span class="prMini">'+p.favorites.map(k=>jewel(k)).join('')+'</span>'}
+function avatar(p){return /^EF-[A-F0-9]{18}$/i.test(p.code)?'<img alt="" class="prFace '+(p.count>=3?'prGold':'')+'" src="/api/avatar/image/'+encodeURIComponent(p.code)+'">':''}
+function renderShelf(){
+ const p=personal;if(!p)return;
+ shelf.innerHTML='<span><strong>Meine Medaillen</strong><small>'+p.title+' · Level '+p.level+' · '+p.earned.length+' / '+awards.length+'</small></span>'+(p.favorites.length?medals(p):jewel('cup',true));
+ id('v87Avatar')?.classList.toggle('prGold',p.count>=3);
+}
+function collection(p,mine=false){
+ const stars=p.favorites;
+ let html=avatar(p)+'<h2>'+safe(p.name||'Meine Medaillen')+'</h2><b>'+p.title+' · Level '+p.level+' · '+p.xp+' XP</b><p>'+p.wins+(p.wins===1?' Sieg · ':' Siege · ')+p.online+' online · '+p.cpu+' lokal'+(p.rating?' · '+p.rating+' Elo':'')+'</p>'+
+ '<progress max="150" value="'+(p.level===100?150:p.xp%150)+'"></progress><p>'+p.earned.length+' von '+awards.length+' Medaillen'+(p.level<100?' · Noch '+(150-p.xp%150)+' XP bis Level '+(p.level+1):'')+'</p>'+medals(p);
+ if(mine)html+='<p>'+(who==='guest'?'Gast · Nur auf diesem Gerät. Melde dich vor der nächsten Partie für die öffentliche Sammlung an.':status||'Öffentlich für Arena-Spieler')+'</p><small>Tippe auf eine Medaille, um bis zu drei Favoriten zu wählen. Bei drei Favoriten zuerst einen Stern entfernen.</small>';
+ for(const [name,start,end] of [['Computerliga',0,9],['Besondere Partien',9,19],['Siege',19,26],['Geheimnis',26,27]]){
+  html+='<h3>'+name+'</h3><div class="prGrid">';
+  for(const [key,title,desc] of awards.slice(start,end)){
+   const earned=p.earned.includes(key),star=stars.includes(key),secret=key==='secret'&&!earned;
+   const goal=key==='cup'?8:key==='streak'?10:key.startsWith('wins')?+key.slice(4):1;
+   const progress=key==='cup'?p.count:key==='streak'?p.peak:key.startsWith('wins')?p.wins:+earned;
+   html+='<button class="prCard '+(star?'prStar':'')+'" data-prize="'+key+'" aria-pressed="'+star+'" '+(!mine||!earned||(!star&&stars.length>=3)?'disabled':'')+'>'+jewel(key,!earned)+'<b>'+(star?'★ ':'')+(secret?'Geheim':title)+'</b><small>'+(secret?'Verborgene Aufgabe':desc)+'</small>'+(earned?'✓':goal>1?'<progress value="'+progress+'" max="'+goal+'"></progress>'+progress+' / '+goal:'Gesperrt')+'</button>';
+  }
+  html+='</div>';
+ }
+ body.innerHTML=html+'<p>Ab drei Computerorden erhält dein Profil einen goldenen Rahmen. Für Computerorden zählen Stufensiege ohne Ersatzgegner. Online-Siege zählen nach beidseitiger Bestätigung.</p>';
+}
+function openHall(mode){
+ load();view=mode;requestId++;if(!hall.open)hall.showModal();hall.scrollTop=0;return requestId;
+}
+function mine(){openHall('mine');collection(personal,true);sync()}
+async function other(code){
+ const req=openHall('other');body.textContent='Sammlung wird geladen …';
+ try{const p=await api('profile?code='+encodeURIComponent(code));if(req===requestId)collection(p)}
+ catch{if(req===requestId)body.textContent='Profil nicht verfügbar. Bitte melde dich an.'}
+}
+async function board(){
+ const req=openHall('board');body.textContent='Rangliste wird geladen …';
+ try{
+  const {players}=await api('board');if(req!==requestId)return;
+  body.innerHTML='<h2>Rangliste</h2><select aria-label="Sortieren nach" id="prSort"><option value="earned">Medaillen</option><option value="rating">Arena-Elo</option><option value="wins">Siege</option><option value="xp">Erfahrung</option></select><p>Computerergebnisse sind selbst gemeldet. Elo zählt nur bestätigte Online-Partien.</p><div id="prRanks"></div>';
+  const sort=id('prSort');
+  sort.onchange=()=>{
+   const value=p=>sort.value==='earned'?p.earned.length:p[sort.value];
+   id('prRanks').innerHTML=players.filter(p=>value(p)!=null).sort((a,b)=>value(b)-value(a)||a.name.localeCompare(b.name)).map((p,i)=>'<button class="prRow" data-player="'+safe(p.code)+'"><span>'+(i+1)+'. '+safe(p.name)+'</span>'+medals(p)+'<b>'+value(p)+'</b></button>').join('')||'Noch keine Ergebnisse.';
+  };sort.onchange();
+ }catch{if(req===requestId)body.textContent='Rangliste nicht verfügbar. Bitte melde dich an.'}
+}
+body.onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.player)return other(b.dataset.player);
+ const k=b.dataset.prize;if(view!=='mine'||!personal.earned.includes(k))return;
+ const prev=personal.favorites;
+ const fav=prev.includes(k)?prev.filter(x=>x!==k):prev.concat(k).slice(0,3);
+ doc.fav=fav;doc.pick=true;version++;save();update({...personal,favorites:fav},false);schedule();
+};
+id('prMine').onclick=mine;shelf.onclick=mine;id('prBoard').onclick=board;id('prClose').onclick=()=>hall.close();
+hall.onclose=()=>{view='';requestId++};
+let opponent='';
+async function live(el,code){
+ let badge=id('prLive');
+ if(!badge){badge=document.createElement('button');badge.id='prLive';badge.className='prLink';badge.type='button';el.querySelector('.arena70-opponent').after(badge)}
+ if(!code){badge.hidden=true;opponent='';return}
+ if(opponent===code)return;
+ opponent=code;badge.hidden=true;
+ try{
+  const p=await api('profile?code='+encodeURIComponent(code));if(opponent!==code)return;
+  badge.innerHTML=avatar(p)+'<span>'+safe(p.name)+' · '+p.title+' · Lvl '+p.level+(p.rating?' · '+p.rating+' Elo':'')+'</span>'+medals(p);
+  badge.hidden=false;badge.onclick=()=>other(code);
+ }catch{if(opponent===code)opponent=''}
+}
+window.arenaPrizes.other=other;window.arenaPrizes.live=live;
+document.addEventListener('arena70-friends-updated',()=>{if(owner()!==who){load();renderShelf();sync()}});
+document.addEventListener('click',e=>{if(e.target.closest('[data-page="profil"],#v118Stats')){load();renderShelf();sync()}},true);
+window.addEventListener('online',sync);
+window.addEventListener('storage',e=>{if(e.key==='arena71_token'){load();renderShelf();sync()}});
+setInterval(()=>{if(who!==owner()){load();renderShelf();sync()}},3000);
+setInterval(()=>{if(status&&navigator.onLine&&who!=='guest')sync()},90000);
+load();renderShelf();sync();
+})();
+</script>
+</body></html>
