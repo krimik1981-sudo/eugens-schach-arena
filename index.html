@@ -7693,12 +7693,10 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
 #historyView #historyReview #lines{order:2!important}
 #historyView #historyReview .v111-review-board>.v95-review-head{order:3!important}
 #historyBoard .sq{overflow:visible!important}
-#historyBoard .sq .arenaBoardGrade{
- position:absolute;top:-2%;right:-2%;z-index:15;display:grid;place-items:center;
- width:clamp(12px,29%,18px);height:clamp(12px,29%,18px);aspect-ratio:1;border-radius:50%;
- color:#08182b;font:800 clamp(8px,2vw,10px)/1 system-ui,sans-serif;
- text-shadow:none;box-shadow:0 0 0 1px #10203599;
- pointer-events:none;user-select:none;
+#historyReview #historyBoard .sq > .arenaBoardGrade{
+ position:absolute!important;inset:0 0 auto auto!important;z-index:15;display:block;
+ width:28%!important;height:28%!important;min-width:0!important;min-height:0!important;
+ margin:0!important;padding:0!important;transform:none!important;pointer-events:none;user-select:none;
 }
 #historyReview.training .arenaBoardGrade,#historyBoard .moving .arenaBoardGrade{display:none!important}
 #historyBoard .sq.moving{z-index:10!important}
@@ -7998,8 +7996,8 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
   badge.className='arenaBoardGrade';
   badge.title=label;
   badge.setAttribute('aria-label',label);
-  badge.textContent=label.split(' ')[0];
-  badge.style.backgroundColor=color;
+  const symbol=label.split(' ')[0];
+  badge.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" style="display:block;width:100%!important;height:100%!important;pointer-events:none"><circle cx="50" cy="50" r="47" fill="'+color+'" stroke="#102035" stroke-width="6"/><text x="50" y="52" text-anchor="middle" dominant-baseline="central" fill="#08182b" font-family="Arial,sans-serif" font-weight="900" font-size="'+(symbol.length>1?62:70)+'">'+symbol+'</text></svg>';
   cell.append(badge);
  }
  function plot(p){
