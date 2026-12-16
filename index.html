@@ -3304,12 +3304,22 @@ async function hV91Engine(run){
  }
  throw lastError||Error('Stockfish konnte nicht geladen werden');
 }
+function reviewTerminal(fen){
+ const [,side,rights,ep]=fen.split(' '),board=hBoardFromFen(fen);
+ if(egLegal(board,side,ep,rights).length)return null;
+ const mate=egCheck(board,side);
+ return {scoreWhite:mate?(side==='w'?-20000:20000):0,mate:mate?0:null,best:''};
+}
 async function hV91Evaluate(fen,run){
+ const terminal=reviewTerminal(fen);
+ if(terminal)return terminal;
  for(let attempt=0;attempt<2;attempt++){
   if(run!==hCancel)throw Error('Analyse angehalten');
   try{
    const engine=await hV91Engine(run);
-   return await hAnalyzeFen(fen,engine,run);
+   const result=await hAnalyzeFen(fen,engine,run);
+   if(!Number.isFinite(result.scoreWhite))throw Error('Keine Bewertung');
+   return result;
   }catch(e){
    if(run!==hCancel)throw Error('Analyse angehalten');
    if(hWorker){try{hWorker.terminate()}catch(_){}}hWorker=null;
@@ -3331,7 +3341,7 @@ async function hAnalyze(){
  hCancelAnalysis();
  const run=hCancel,game=hReview,total=game.moves.length;
  if(!total){H('historyProgress').textContent='Diese Partie enthält noch keine Züge.';return}
- hAnalysis=hV91Load(game);
+ hAnalysis=hV91Load(game).map(a=>Number.isFinite(a?.drop)?a:null);
  let done=hAnalysis.filter(a=>a&&!a.skipped).length;
  const progress=H('historyProgress'),button=H('historyRunAnalysis');
  if(button)button.disabled=true;
@@ -7685,8 +7695,8 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
 #historyBoard .sq{overflow:visible!important}
 #historyBoard .sq .arenaBoardGrade{
  position:absolute;top:1px;right:1px;z-index:15;display:grid;place-items:center;
- width:clamp(16px,40%,28px);aspect-ratio:1;border-radius:50%;
- color:#08182b;font:900 clamp(10px,2.7vw,15px)/1 system-ui,sans-serif;
+ width:clamp(19px,46%,28px);height:clamp(19px,46%,28px);aspect-ratio:1;border-radius:50%;
+ color:#08182b;font:900 clamp(12px,3vw,15px)/1 system-ui,sans-serif;
  text-shadow:none;box-shadow:0 0 0 1px #102035,0 2px 4px #0006;
  pointer-events:none;user-select:none;
 }
@@ -7963,6 +7973,18 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
   return a.drop<75?['✓ Guter Zug','#a1e497']:a.drop<170?['?! Ungenauigkeit','#ffcf69']:a.drop<320?['? Fehler','#ff975a']:['?? Grober Fehler','#ff7686'];
  }
  function markMove(p){
+  let strip=by('reviewGradeLine');
+  if(!strip){
+   strip=document.createElement('div');strip.id='reviewGradeLine';
+   strip.style.cssText='grid-column:1/-1;order:-1;text-align:center;font:700 15px/1.4 system-ui;background:#102339;border-radius:9px;padding:5px 2px';
+   by('historyPrev').parentElement.prepend(strip);
+  }
+  strip.hidden=!p.ply;
+  if(p.ply){
+   const [name,color]=grade(p.ply);
+   strip.style.color=color;
+   strip.textContent=p.label+' · '+name;
+  }
   const n=p.ply,a=n>0?hAnalysis[n-1]:null;
   const dest=a&&!a.skipped&&Number.isFinite(a.drop)?p.move.slice(2,4):'';
   const old=grid.querySelector('.arenaBoardGrade');
