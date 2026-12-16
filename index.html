@@ -3324,7 +3324,7 @@ function hV91Format(i,game,before,after){
  const best=before?.best&&before.best!=='(none)'?before.best:'';
  const played=game.moves[i];
  const cat=diff==null?'Nicht vollständig bewertet':best===played?'Bester Zug':diff<75?'Guter Zug':diff<170?'Ungenauigkeit':diff<320?'Fehler':'Grober Fehler';
- return {best,nextBest:(after?.best&&after.best!=='(none)'?after.best:''),mate:after?.mate??null,whiteScore:after?.scoreWhite??null,drop:diff,text:(white?'Weiß':'Schwarz')+': '+cat+(diff!=null?' ('+Math.round(Math.max(0,diff))+' Centipawns Unterschied)':'')};
+ return {beforeWhite:before?.scoreWhite??null,best,nextBest:(after?.best&&after.best!=='(none)'?after.best:''),mate:after?.mate??null,whiteScore:after?.scoreWhite??null,drop:diff,text:(white?'Weiß':'Schwarz')+': '+cat+(diff!=null?' ('+Math.round(Math.max(0,diff))+' Centipawns Unterschied)':'')};
 }
 async function hAnalyze(){
  if(!hReview)return;
@@ -3457,14 +3457,7 @@ async function hAnalyze(){
   showBest();
  };
  document.getElementById('v92ShowArrows')?.addEventListener('change',()=>hPaint());
- hDrawEvaluation=function(){oldGraph();updateSummary();
-  const svg=document.querySelector('#historyGraph svg');if(!svg)return;
-  svg.style.cursor='crosshair';svg.setAttribute('aria-label','Interaktiver Bewertungsverlauf: klicken, um zum Zug zu springen');
-  svg.addEventListener('click',ev=>{if(!hReview||!hReview.moves.length)return;
-   const rect=svg.getBoundingClientRect();const x=(ev.clientX-rect.left)/rect.width*700;
-   const n=Math.round((Math.max(12,Math.min(688,x))-12)/676*Math.max(0,hReview.moves.length-1));
-   hIndex=n+1;hPaint();
-  });
+ hDrawEvaluation=function(){updateSummary();hPaint();
  };
 })();
 H('liveAnalyzePartie').addEventListener('click',()=>H('v115Analyse').click());
@@ -7708,6 +7701,7 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
 #historyReview #coach{padding:9px 10px;margin:6px 0;background:#142e45;border:1px solid #44657c;border-radius:12px;line-height:1.45}
 #historyReview #coach select{font:inherit;background:#0d2035;color:#fff;max-width:42%;padding:7px 3px;border:1px solid #547792;border-radius:8px}
 #historyReview #coach #coachRun{flex:1;background:#14614d;color:white;border-color:#51b694}
+#historyReview.training #arenaPlot{display:none!important}
 #coachScores{color:#f2d89e;font-size:13px;font-variant-numeric:tabular-nums}
 #coachText{white-space:pre-line}
 #historyReview.training :is(.v111-nav-underboard,#lineMoves,#linePicks,#lineTurn,#lineEval,#lineHint,#historyPly,#arenaBestHint,#historyAnalysis,#historyMoveNote,#v96EvaluationCaption,#coachStart,#coachScores,#v111MovesButton,#v111OptionsButton,#v111StatsButton,#historyGraph,#reviewControls){display:none!important}
@@ -7725,7 +7719,7 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
 <div id="coachText" role="status"></div>
 <div class="lr" hidden id="coachActions"><button id="coachReveal">Lösung</button><button id="coachNext">Weiter</button><button id="coachEnd">Zur Partie</button></div>
 </div>
-<div class="lr"><strong id="lineTurn"></strong><span id="lineEval" aria-live="polite"></span></div><div id="lineMoves"></div>
+<div class="lr"><strong id="lineTurn"></strong><span id="lineEval" aria-live="polite"></span></div><div id="lineMoves"></div><div id="arenaPlot" style="margin:8px 0;padding:9px;border:1px solid #97774b;border-radius:12px;background:#14283f"></div>
 <div id="lineHint"></div><div id="linePicks"></div>
 </section>
 <script>
@@ -7943,16 +7937,58 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
   if(a.mate)return 'Matt für '+(a.value>0?'Weiß':'Schwarz')+' in '+Math.abs(a.value);
   return (a.value>0?'+':'')+(a.value/100).toFixed(2).replace('.',',');
  }
+ function shareOf(value,mate=false){
+  return mate?(value>0?100:0):50+100/Math.PI*Math.atan(value/180);
+ }
+ function grade(n){
+  const a=hAnalysis[n-1];
+  if(!a||a.skipped||!Number.isFinite(a.drop))return ['Noch nicht bewertet','#acbfd5'];
+  if(a.best===game.moves[n-1]){
+   const q=main[n],prev=main[n-1],dest=q.move.slice(2,4);
+   const worth=c=>({p:1,n:3,b:3,r:5,q:9}[c?.toLowerCase()]||0);
+   const risk=worth(q.board[dest])-worth(prev.board[dest]);
+   if(q.move.length===4&&risk>=3&&prev.legal.length>1&&a.drop<50&&
+      a.whiteScore*(prev.side==='w'?1:-1)>=0&&q.legal.some(m=>m.to===dest&&worth(q.board[m.from])<risk))
+    return ['!! Brillanter Zug? · Mögliches Opfer','#6adfff'];
+   return ['★ Bester Zug','#67e3cb'];
+  }
+  return a.drop<75?['✓ Guter Zug','#a1e497']:a.drop<170?['?! Ungenauigkeit','#ffcf69']:a.drop<320?['? Fehler','#ff975a']:['?? Grober Fehler','#ff7686'];
+ }
+ function plot(p){
+  const el=by('arenaPlot'),last=main.length-1;
+  if(!last||drill||!p)return;
+  const n=p.ply??index,x=i=>8+584*i/last;
+  const [name,color]=n?grade(n):['Ausgangsstellung','#efd294'];
+  let dots='',line='',connected=false,mark='';
+  main.forEach((q,i)=>{
+   const a=hAnalysis[i-1],live=cache.get(q.fen)?.[0];
+   let v=live?.value??(i?(a?.skipped?null:a?.whiteScore):hAnalysis[0]?.beforeWhite);
+   let mate=live?live.mate:Math.abs(v)===20000;
+   if(!q.legal.length){mate=egCheck(q.board,q.side);v=mate?(q.side==='w'?-1:1):0}
+   if(!Number.isFinite(v)){connected=false;return}
+   const cx=x(i),cy=106-shareOf(v,mate);
+   line+=(connected?'L':'M')+cx+' '+cy;connected=true;
+   const dot='<circle cx="'+cx+'" cy="'+cy+'" r="'+(i===n?5:2.6)+'" fill="'+(i===n?'#ffda88':grade(i)[1])+'"/>';
+   if(i===n)mark=dot;else dots+=dot;
+  });
+  const html='<div style="font-size:13px;font-weight:700;color:'+color+'">'+(p.ply==null?'Abzweigung · ':'')+'<span></span> · '+name+'</div>'+
+   '<svg viewBox="0 0 600 112" role="img" aria-label="Partieverlauf · Weiß oben, Schwarz unten" style="display:block;width:100%;margin:6px 0;cursor:crosshair;background:#091729;border-radius:9px"><rect width="600" height="56" fill="#243e56"/><path d="M0 56H600" stroke="#90a5bb" stroke-dasharray="5 5"/><path d="M'+x(n)+' 0V112" stroke="#ffd277" stroke-width="2"/><path d="'+line+'" fill="none" stroke="#f1ce88" stroke-width="2"/>'+dots+mark+'</svg><div style="font-size:11px;color:#bfd0df">Weiß oben · Schwarz unten · Zum Zug tippen</div>';
+  if(el.lastPlot===html&&el.firstChild&&el.lastGame===game)return;{el.lastPlot=html;el.lastGame=game;el.innerHTML=html;el.querySelector('span').textContent=main[n].label}
+  el.querySelector('svg').onclick=e=>{
+   const rect=e.currentTarget.getBoundingClientRect();
+   go(main[Math.max(0,Math.min(last,Math.round(((e.clientX-rect.left)*600/rect.width-8)*last/584)))]);
+  };
+ }
  function renderMeter(p,cur,prev){
   const bar=by('v96EvalBar'),wrap=bar.parentElement,fill=by('v96EvalWhite');
   const saved=p.ply>0?hAnalysis[p.ply-1]:null;
-  const cp=saved&&!saved.skipped&&Number.isFinite(saved.whiteScore)?saved.whiteScore:null;
+  const cp=p.ply===0?hAnalysis[0]?.beforeWhite:saved&&!saved.skipped&&Number.isFinite(saved.whiteScore)?saved.whiteScore:null;
   const terminal=p.legal.length===0;
   const mate=terminal?egCheck(p.board,p.side):cur?cur.mate:Math.abs(cp)===20000;
   const distance=cur?Math.abs(cur.value):saved?.mate;
   const value=terminal?(mate?(p.side==='w'?-1:1):0):cur?cur.value:cp;
   const known=Number.isFinite(value),leader=value>0?'Weiß':'Schwarz';
-  const share=mate?(value>0?100:0):50+100/Math.PI*Math.atan(value/180);
+  const share=shareOf(value,mate);plot(p);
   let label,caption;
   if(!known)label=caption=!enabled?'Analyse pausiert':broken?'Keine Bewertung verfügbar':'Stockfish rechnet …';
   else if(terminal)label=caption=mate?'Schachmatt · '+leader+' gewinnt':'Patt · Remis';
@@ -8076,7 +8112,7 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
   if(id){e.preventDefault();step(id)}
   if(e.key==='Escape'){selected='';promo.hidden=true;highlight();if(path[at].ply==null)go(main[index])}
  });
- for(const id of ['historyMoves','historyGraph'])by(id).addEventListener('click',()=>{if(path.length)go(main[index])},true);
+ for(const id of ['historyMoves'])by(id).addEventListener('click',()=>{if(path.length)go(main[index])},true);
  by('historyStopAnalysis').addEventListener('click',()=>{enabled=false;dispose();show()});
  by('historyRunAnalysis').addEventListener('click',()=>{enabled=true;broken=false;show();pump()});
  by('historyBack').addEventListener('click',clearLine,true);
