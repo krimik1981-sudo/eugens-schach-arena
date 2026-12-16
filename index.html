@@ -7683,6 +7683,14 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
 #historyView #historyReview #lines{order:2!important}
 #historyView #historyReview .v111-review-board>.v95-review-head{order:3!important}
 #historyBoard .sq{overflow:visible!important}
+#historyBoard .sq .arenaBoardGrade{
+ position:absolute;top:1px;right:1px;z-index:15;display:grid;place-items:center;
+ width:clamp(16px,40%,28px);aspect-ratio:1;border-radius:50%;
+ color:#08182b;font:900 clamp(10px,2.7vw,15px)/1 system-ui,sans-serif;
+ text-shadow:none;box-shadow:0 0 0 1px #102035,0 2px 4px #0006;
+ pointer-events:none;user-select:none;
+}
+#historyReview.training .arenaBoardGrade,#historyBoard .moving .arenaBoardGrade{display:none!important}
 #historyBoard .sq.moving{z-index:10!important}
 #historyBoard .sq.moving img{transform:translate(var(--dx),var(--dy))!important}
 #historyReview #lineMoves{position:relative;display:flex;gap:4px;padding-block:4px}
@@ -7954,6 +7962,24 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
   }
   return a.drop<75?['✓ Guter Zug','#a1e497']:a.drop<170?['?! Ungenauigkeit','#ffcf69']:a.drop<320?['? Fehler','#ff975a']:['?? Grober Fehler','#ff7686'];
  }
+ function markMove(p){
+  const n=p.ply,a=n>0?hAnalysis[n-1]:null;
+  const dest=a&&!a.skipped&&Number.isFinite(a.drop)?p.move.slice(2,4):'';
+  const old=grid.querySelector('.arenaBoardGrade');
+  if(!dest){old?.remove();return}
+  const [label,color]=grade(n);
+  const cell=grid.querySelector('.sq[data-s="'+dest+'"]');
+  if(!cell){old?.remove();return}
+  if(old?.parentElement===cell&&old.title===label)return;
+  old?.remove();
+  const badge=document.createElement('span');
+  badge.className='arenaBoardGrade';
+  badge.title=label;
+  badge.setAttribute('aria-label',label);
+  badge.textContent=label.split(' ')[0];
+  badge.style.backgroundColor=color;
+  cell.append(badge);
+ }
  function plot(p){
   const el=by('arenaPlot'),last=main.length-1;
   if(!last||drill||!p)return;
@@ -7988,7 +8014,7 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
   const distance=cur?Math.abs(cur.value):saved?.mate;
   const value=terminal?(mate?(p.side==='w'?-1:1):0):cur?cur.value:cp;
   const known=Number.isFinite(value),leader=value>0?'Weiß':'Schwarz';
-  const share=shareOf(value,mate);plot(p);
+  const share=shareOf(value,mate);plot(p);markMove(p);
   let label,caption;
   if(!known)label=caption=!enabled?'Analyse pausiert':broken?'Keine Bewertung verfügbar':'Stockfish rechnet …';
   else if(terminal)label=caption=mate?'Schachmatt · '+leader+' gewinnt':'Patt · Remis';
