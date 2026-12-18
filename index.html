@@ -922,15 +922,20 @@ body{background:var(--arena62-bg)}
   const wrapper=document.createElement('section');wrapper.id='arena71-panel';wrapper.innerHTML=`<h3>🤝 Meine Freunde</h3>
   <p id="arena71-who"></p><div id="arena71-auth"><label>Spielername <input id="arena71-name" autocomplete="username" maxlength="28" placeholder="z. B. EugenRicker"></label>
   <label>Passwort <input id="arena71-pass" type="password" autocomplete="current-password" minlength="8" placeholder="Mindestens 8 Zeichen"></label>
-  <div class="arena71-buttons"><button id="arena71-register" type="button">Konto erstellen</button><button id="arena71-login" type="button">Anmelden</button></div></div>
+  <div class="arena71-buttons"><button id="arena71-register" type="button">Konto erstellen</button><button id="arena71-login" type="button">Anmelden</button></div><div id="arena71-auth-error" role="alert" style="color:#ffcb98;font-size:15px" hidden></div></div>
   <button type="button" id="arena71-logout" hidden>Abmelden</button><p class="arena71-status" id="arena71-status" role="status"></p>
   <h4 class="v153-friends-count">Freundesliste <span id="arena77-count"></span></h4><div id="arena77-friends" aria-live="polite"></div>
   <div id="arena77-add"><label for="arena77-code">Freund hinzufügen</label><input id="arena77-code" placeholder="EF-... (Code des anderen Spielers)" autocomplete="off" autocapitalize="characters"><button id="arena77-send" type="button">+ Als Freund hinzufügen</button></div>
   <div id="v153-requests" hidden><h4>📩 Freundschaftsanfragen</h4><div id="arena71-incoming"></div></div>
   <p class="arena71-help">Hier siehst du ausschließlich bestätigte Server-Freunde. Die Liste ist für Schach und Dame gemeinsam und wird auf deinen Geräten synchronisiert. Teile deinen eigenen Freundescode aus der Anmeldung mit anderen Spielern.</p>`;
   home.parentNode.insertBefore(wrapper,home);
-  $('arena71-register').onclick=async()=>{const name=$('arena71-name').value.trim(),password=$('arena71-pass').value;try{const j=await api('register',{name,password});localStorage.setItem(TOKEN,j.token);ownProfile(j.profile);location.reload()}catch(e){msg(e.message)}};
-  $('arena71-login').onclick=async()=>{const name=$('arena71-name').value.trim(),password=$('arena71-pass').value;try{const j=await api('login',{name,password});localStorage.setItem(TOKEN,j.token);ownProfile(j.profile);location.reload()}catch(e){msg(e.message)}};
+  function showAccountError(message){
+   const el=$('arena71-auth-error');
+   el.textContent=message||'Verbindung fehlgeschlagen. Bitte erneut versuchen.';
+   el.hidden=false;
+  }
+  $('arena71-register').onclick=async()=>{const name=$('arena71-name').value.trim(),password=$('arena71-pass').value;$('arena71-auth-error').hidden=true;if(password.length<8||password.length>128)return showAccountError('Das Passwort muss 8–128 Zeichen lang sein.');try{const j=await api('register',{name,password});localStorage.setItem(TOKEN,j.token);ownProfile(j.profile);location.reload()}catch(e){showAccountError(e.message)}};
+  $('arena71-login').onclick=async()=>{const name=$('arena71-name').value.trim(),password=$('arena71-pass').value;$('arena71-auth-error').hidden=true;try{const j=await api('login',{name,password});localStorage.setItem(TOKEN,j.token);ownProfile(j.profile);location.reload()}catch(e){showAccountError(e.message)}};
   $('arena71-logout').onclick=()=>{localStorage.removeItem(TOKEN);location.reload()};
   $('arena77-send').onclick=async()=>{const field=$('arena77-code');let code=field.value.trim().toUpperCase();
    if(!logged()){msg('Bitte zuerst im Serverkonto anmelden.');return}
