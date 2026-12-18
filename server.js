@@ -16,7 +16,7 @@ if (!/^https:\/\/[^/]+$/.test(BASE) || !SECRET) {
 const tokenSecret = crypto.createHmac('sha256', SECRET).update('eugens-schach-arena/v72/session').digest();
 const key = s => String(s || '').trim().toLocaleLowerCase('de');
 const allowedName = s => typeof s === 'string' && /^[\p{L}\p{N}_ .-]{3,28}$/u.test(s.trim());
-const passwordOk = s => typeof s === 'string' && s.length >= 10 && s.length <= 128;
+const passwordOk = s => typeof s === 'string' && s.length >= 8 && s.length <= 128;
 const hash = (pwd, salt) => crypto.scryptSync(pwd, Buffer.from(salt, 'hex'), 64).toString('hex');
 const pub = a => ({ code: a.code, name: a.name, avatar: '♟️' });
 const reply = (res, status, body) => {
@@ -757,7 +757,7 @@ async function handle(req,res) {
     catch {return reply(res,400,{error:'Ungültiges JSON'});}
     const action=url.pathname.slice('/api/friends/'.length);
     if (action==='register') {
-      if (!allowedName(v.name)||!passwordOk(v.password)) return reply(res,400,{error:'Name: 3–28 Zeichen. Passwort: mindestens 10 Zeichen.'});
+      if (!allowedName(v.name)||!passwordOk(v.password)) return reply(res,400,{error:'Name: 3–28 Zeichen. Passwort: 8–128 Zeichen.'});
       if (await findName(v.name)) return reply(res,409,{error:'Spielername schon vergeben.'});
       const salt=crypto.randomBytes(16).toString('hex');
       const item={name:v.name.trim(),nick_key:key(v.name),code:'EF-'+crypto.randomBytes(9).toString('hex').toUpperCase(),password_salt:salt,password_hash:hash(v.password,salt)};
