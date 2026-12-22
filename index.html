@@ -968,7 +968,7 @@ body{background:var(--arena62-bg)}
   }
   render();
  }
- window.ArenaFriendsV71={logged,request,respondByCode,refresh,profile:()=>logged()?(latest?.profile||(()=>{try{return JSON.parse(localStorage.getItem(PROFILE))}catch(_){return null}})()):null};
+ window.ArenaFriendsV71={friends:()=>latest?.friends||[],logged,request,respondByCode,refresh,profile:()=>logged()?(latest?.profile||(()=>{try{return JSON.parse(localStorage.getItem(PROFILE))}catch(_){return null}})()):null};
  document.addEventListener('DOMContentLoaded',init);
 })();
 </script><style id="arena77-unified-style">
@@ -1625,7 +1625,7 @@ body{background:var(--arena62-bg)}
     <button type="button" class="v118-tile" id="v118Stats"><span aria-hidden="true">🏆</span><strong>Statistik</strong><small>Spielergebnisse</small></button>
   </div>
  </section>
- <button type="button" id="prShelf">Meine Medaillen</button>
+ <button type="button" id="prShelf">Meine Medaillen</button><button type="button" id="clubOpen">♟ Mein Schach · Fortschritt & Turniere →</button>
  <div class="v87-tiles">
   <section class="v87-tile"><h3>👥 Freunde &amp; Einladungen</h3><p>Verwalte deine Freunde und fordere sie zu Schach oder Dame heraus.</p><button type="button" data-open="openProfiles" class="v87-gold">Freundesliste öffnen →</button><button type="button" id="v87OpenEmail" class="v87-outline">✉ Einladung per E-Mail</button></section>
   <section class="v87-tile"><h3>📚 Gespeicherte Partien</h3><p>Sieh dir deine gespeicherten Partien an und analysiere deine Züge.</p><button type="button" data-open="openHistoryHome" class="v87-gold">Partien ansehen →</button></section>
@@ -1764,12 +1764,12 @@ body{background:var(--arena62-bg)}
 <h1>🌐 Live gegen Freund</h1>
 <p class="intro" id="liveSideLabel">Verbindung wird hergestellt ...</p>
 <div class="v116-live-analysis-action"><button type="button" id="v115Analyse" hidden>🔎 Partie analysieren</button><span id="v116AnalysisTip">Nach dem Spiel kannst du die Partie hier direkt analysieren.</span></div>
-<div class="v120-live-controls" aria-label="Partieaktionen"><div class="live-actions" style="margin:12px 0"><button id="liveOfferDraw" type="button">🤝 Remis anbieten</button><button class="live-danger" id="liveResign" type="button">🏳 Aufgeben</button><button hidden="" id="liveRematch" type="button">🔄 Rückspiel anbieten</button></div>
+<div class="v120-live-controls" aria-label="Partieaktionen"><div class="live-actions" style="margin:12px 0"><button id="liveOfferDraw" type="button">🤝 Remis anbieten</button><button class="live-danger" id="liveResign" type="button">🏳 Aufgeben</button><button hidden="" id="liveRematch" type="button">🔄 Rückspiel · Farbwechsel</button></div>
 <div class="live-answer" hidden="" id="liveDrawAnswer"><strong>Dein Freund bietet Remis an.</strong><div class="live-actions"><button id="liveDrawAccept" type="button">Remis annehmen</button><button id="liveDrawDecline" type="button">Ablehnen</button></div></div>
 <div class="live-answer" hidden="" id="liveRematchAnswer"><strong>Dein Freund möchte ein Rückspiel.</strong><div class="live-actions"><button id="liveRematchAccept" type="button">Rückspiel starten</button><button id="liveRematchDecline" type="button">Ablehnen</button></div></div>
 </div>
 <div class="rook-game-layout">
-<div class="wood rook-board-frame" id="liveBoardFrame"><div aria-label="Live-Schachbrett" class="board rook-board" id="liveBoard" role="group"></div></div>
+<div class="wood rook-board-frame" id="liveBoardFrame"><div aria-label="Live-Schachbrett" class="board rook-board" id="liveBoard" role="group"></div></div><button type="button" class="arenaQueue" id="liveQueue" title="Während der Gegner denkt, Start und Ziel antippen. Umwandlung zur Dame.">Vorziehen einschalten</button>
 <div class="v121-clocks" aria-label="Schachuhren"><div aria-label="Schachuhren" class="live-clock-panel"><div class="live-clock-row"><span>⚪ Weiß</span><strong id="liveClockWhite">10:00</strong></div><div class="live-clock-row"><span>⚫ Schwarz</span><strong id="liveClockBlack">10:00</strong></div></div></div>
 <div class="v121-captured" id="v121Captured" aria-label="Geschlagene Schachfiguren"><div class="v121-captured-line" id="v121TakenBlack" aria-label="Geschlagene schwarze Figuren"></div><div class="v121-captured-line" id="v121TakenWhite" aria-label="Geschlagene weiße Figuren"></div></div>
 <aside class="rook-panel">
@@ -1838,7 +1838,7 @@ body{background:var(--arena62-bg)}
 <section class="rook-game" hidden="" id="eugenGame">
 <div class="v104-head"><span class="v104-eyebrow">EUGENS SCHACH ARENA · GEGEN COMPUTER</span><div class="v104-actions"><a class="course-return arena-native-back" id="backEugenLevels" href="?arenaReturn=spielen" role="button">← Zurück</a><div class="arena-v103-quick-actions"><button type="button" id="eugenUndo" aria-label="Letzten Zug gegen Computer zurücknehmen">↶ Zug zurück</button></div></div><h1 id="eugenTitle" class="v108-compact-title">Schach · Anfänger</h1><p class="intro v108-subtitle" id="v93EugenIntro">Du spielst Weiß · Computer Schwarz</p></div>
 <div class="rook-game-layout">
-<div class="v108-board-col"><div class="wood rook-board-frame"><div aria-label="Schachpartie gegen Eugen" class="board rook-board" id="eugenBoard" role="group"></div></div>
+<div class="v108-board-col"><div class="wood rook-board-frame"><div aria-label="Schachpartie gegen Eugen" class="board rook-board" id="eugenBoard" role="group"></div></div><button type="button" class="arenaQueue" id="cpuQueue" title="Während der Gegner denkt, Start und Ziel antippen. Umwandlung zur Dame.">Vorziehen einschalten</button>
 <button type="button" id="eugenResign">🏳 Aufgeben</button><div aria-label="Geschlagene Figuren" aria-live="polite" class="eugen-captures">
 <div class="eugen-capture-group"><div class="eugen-capture-icons" id="eugenCapturedBlack"><span class="eugen-capture-empty">Noch keine Figuren</span></div></div>
 <div class="eugen-capture-group"><div class="eugen-capture-icons" id="eugenCapturedWhite"><span class="eugen-capture-empty">Noch keine Figuren</span></div></div>
@@ -2509,7 +2509,33 @@ function egChangeCastle(c,m,pc,captured){
  return out;
 }
 function egPositionKey(){return Object.keys(egBoard).sort().map(s=>s+egBoard[s]).join('')+(egWhite?'w':'b')+egCastle+(egEP||'-')}
-function egReset(){
+function makePremove(prefix,redraw){
+ const btn=document.getElementById(prefix+'Queue');
+ let enabled=false,queued=null;
+ function clear(){queued=null;btn.textContent=enabled?'Vorziehen aktiv · Ausschalten':'Vorziehen einschalten'}
+ btn.onclick=()=>{if(!queued)enabled=!enabled;clear();redraw()};
+ function pick(sq,pos,side,id,ply){
+  if(!enabled)return;
+  if(queued?.from===sq||queued?.to){clear()}
+  else if(pos[sq]&&egSide(pos[sq])===side)queued={from:sq,side,id,ply};
+  else if(queued)queued.to=sq;
+  if(queued)btn.textContent='Vorziehen · '+queued.from+' → '+(queued.to||'…')+' · Abbrechen';
+  redraw();
+ }
+ function tick(pos,side,id,ply,turn,stop,ep,rights,play){
+  const q=queued;if(!q)return;
+  if(stop||side!==q.side||id!==q.id||ply>q.ply+1||ply<q.ply)return clear();
+  if(turn!==side)return;
+  clear();
+  if(!q.to||ply!==q.ply+1)return redraw();
+  const m=egLegal(pos,side,ep,rights).find(m=>m.from===q.from&&m.to===q.to);
+  if(m){redraw();play(m.promotion?{...m,promotion:'q'}:m)}
+  else {btn.textContent='Vorzug ungültig · Ausschalten';redraw()}
+ }
+ return {clear,pick,tick,mark(cell,sq){if(queued&&(sq===queued.from||sq===queued.to))cell.classList.add('arenaQueued')}};
+}
+const cpuQueue=makePremove('cpu',egDraw);
+function egReset(){cpuQueue.clear();
  historyBeforeEugenReset();
  egHidePromotion();
  egDisposeStockfish();clearTimeout(egTimer);egBoard=egInit();egWhite=true;egSelected=null;egLast=[];egHistory=[];egCapturedBlack=[];egCapturedWhite=[];egGameOver=false;egReviewVisibility();egEP=null;egCastle='KQkq';egHalf=0;egFull=1;egReps=new Map();egReps.set(egPositionKey(),1);
@@ -2540,7 +2566,7 @@ function egDraw(){
    const r=egHuman==='b'?9-vr:vr,f=egHuman==='b'?7-vf:vf;
    const sq=egSquare(f,r),pc=egBoard[sq],cell=document.createElement('button');cell.type='button';
   cell.className='sq rook-square '+(((f+r)%2===1)?'light':'dark');
-  if(egSelected===sq)cell.classList.add('selected');else if(egLast.includes(sq))cell.classList.add('last');
+  if(egSelected===sq)cell.classList.add('selected');else if(egLast.includes(sq))cell.classList.add('last');cpuQueue.mark(cell,sq);
   if(choices.includes(sq))cell.classList.add('target');
   cell.setAttribute('aria-label',sq+' '+(pc?({K:'weißer König',k:'schwarzer König',Q:'weiße Dame',q:'schwarze Dame',R:'weißer Turm',r:'schwarzer Turm',B:'weißer Läufer',b:'schwarzer Läufer',N:'weißer Springer',n:'schwarzer Springer',P:'weißer Bauer',p:'schwarzer Bauer'}[pc]):'leer'));
   if(pc)cell.innerHTML=figure(pc);
@@ -2586,7 +2612,8 @@ $('eugenPromotionCancel').addEventListener('click',()=>{
   egDraw();
 });
 function egClick(sq){
- if(egGameOver||(egWhite?'w':'b')!==egHuman||promotionPending||egPendingPromotion)return;
+ if(egGameOver||promotionPending||egPendingPromotion)return;
+ if((egWhite?'w':'b')!==egHuman)return cpuQueue.pick(sq,egBoard,egHuman,hCurrent?.id,egHistory.length);
   const p=egBoard[sq];if(p&&egSide(p)===egHuman){egSelected=egSelected===sq?null:sq;egDraw();return}
  if(!egSelected)return;
  let m=egLegal(egBoard,egHuman,egEP,egCastle).find(m=>m.from===egSelected&&m.to===sq);
@@ -2612,6 +2639,7 @@ function egMove(m){
  egReps.set(egPositionKey(),(egReps.get(egPositionKey())||0)+1);
  egAssess();egDraw();
  historyAfterEugenMove(m);
+ cpuQueue.tick(egBoard,egHuman,hCurrent?.id,egHistory.length,egWhite?'w':'b',egGameOver,egEP,egCastle,m=>{egMove(m);if(!egGameOver)egTimer=setTimeout(egAIMove,240)});
 }
 function egResign(){
  if(egGameOver||$('eugenGame').hidden||!confirm('Partie wirklich aufgeben? Der Computer gewinnt.'))return;
@@ -2632,7 +2660,7 @@ function egResign(){
 $('eugenResign').addEventListener('click',egResign);
 function egReviewVisibility(){
  $('eugenResign').hidden=egGameOver;
- if(!egGameOver)$('eugenUndo').disabled=false;
+ $('eugenRestart').textContent=egGameOver?'↻ Rückspiel · Farbwechsel':'↻ Neues Spiel'; if(!egGameOver)$('eugenUndo').disabled=false;
  const b=document.getElementById('eugenAnalyzeNow');
  if(b)b.hidden=!egGameOver||!egHistory.length;
 }
@@ -2699,9 +2727,9 @@ $('openEugen').addEventListener('click',()=>{const level=document.querySelector(
 if($('backEugenHome'))$('backEugenHome').addEventListener('click',()=>{$('eugenMenu').hidden=true;$('courseHome').hidden=false;window.scrollTo(0,0)});
 for(const b of document.querySelectorAll('[data-level]'))b.addEventListener('click',()=>egStart(b.dataset.level));
 // v102: native link handles Zurück with a new page load.
-$('eugenRestart').addEventListener('click',()=>{hideRookMate();egReset();egEngineStart();if(egHuman==='b')egTimer=setTimeout(egAIMove,380)});
+$('eugenRestart').addEventListener('click',()=>{if(egGameOver){egHuman=egEnemy(egHuman);$('v93EugenIntro').textContent=egHuman==='w'?'Du: Weiß · Computer: Schwarz':'Du: Schwarz · Computer: Weiß'}hideRookMate();egReset();egEngineStart();if(egHuman==='b')egTimer=setTimeout(egAIMove,380)});
 $('eugenRestart').addEventListener('click',egReviewVisibility);
-$('eugenUndo').addEventListener('click',()=>{
+$('eugenUndo').addEventListener('click',()=>{cpuQueue.clear();
  clearTimeout(egTimer);try{egDisposeStockfish()}catch(e){console.warn('Stockfish cleanup:',e)};hideRookMate();if(!egHistory.length){$('eugenStatus').textContent='Noch kein Zug zum Zurücknehmen.';return;}
  let target=egHistory.length-1;while(target>0&&(egHistory[target].white?'w':'b')!==egHuman)target--;
  const s=egHistory[target];egHistory=egHistory.slice(0,target);egBoard={...s.board};egWhite=s.white;egEP=s.ep;egCastle=s.castle;egHalf=s.half;egFull=s.full;egLast=[...s.last];egCapturedBlack=[...s.capturedBlack];egCapturedWhite=[...s.capturedWhite];egSelected=null;egGameOver=false;egReps=new Map([[egPositionKey(),1]]);$('eugenHeadline').textContent=(egWhite?'♔ Weiß':'♚ Schwarz')+' am Zug';$('eugenStatus').textContent='Zug zurückgenommen. '+((egWhite?'w':'b')===egHuman?'Du bist am Zug.':'Eugen denkt …');egDraw();historyEugenUndo();egReviewVisibility();egEngineStart();if((egWhite?'w':'b')!==egHuman)egTimer=setTimeout(egAIMove,350);
@@ -2899,7 +2927,8 @@ window.ArenaV161Presence=(()=>{
   outcome?.reason==='repetition'?'Remis durch dreifache Stellungswiederholung.':
   outcome?.reason==='fifty'?'Remis nach der 50-Züge-Regel.':'Partie beendet.';
  const key=()=>Object.keys(position).sort().map(k=>k+position[k]).join(',')+'|'+asSide()+'|'+castle+'|'+(ep||'-');
- function baseReset(ms=timeControl){
+ const liveQueue=makePremove('live',render);
+ function baseReset(ms=timeControl){liveQueue.clear();
   v161ChessFinishedAt=0;v161ChessWasConnected=false;
   timeControl=ms;position=egInit();white=true;ep=null;castle='KQkq';half=0;full=1;last=[];selected=null;moveNo=0;
   remaining={w:ms,b:ms};clockAt=Date.now();clockRunning=false;outcome=null;drawOffer=null;rematchOffer=null;
@@ -2913,7 +2942,7 @@ window.ArenaV161Presence=(()=>{
  })}
  let liveReconnectTimer=null;
  function stopLiveReconnect(){if(liveReconnectTimer){clearInterval(liveReconnectTimer);liveReconnectTimer=null}}
- function closeSession(){window.ArenaV161Presence?.hide('chess');serverClockKey=null;serverClockKnown=false;serverClockMoveNo=-1;stopLiveReconnect();window.ArenaFriendV70?.detached('chess');resetChat();if(publicRoomInfo){const prev=publicRoomInfo;publicRoomInfo=null;fetch('/api/match/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({clientId:publicClientId,room:prev.room})}).catch(()=>{});}token++;try{conn?.close()}catch(e){}try{peer?.destroy()}catch(e){}conn=null;peer=null;connected=false;room='';promotion=null;drawOffer=null;rematchOffer=null;$l('livePromotion').hidden=true;clearTimeout(latencyTimer)}
+ function closeSession(){liveQueue.clear();window.ArenaV161Presence?.hide('chess');serverClockKey=null;serverClockKnown=false;serverClockMoveNo=-1;stopLiveReconnect();window.ArenaFriendV70?.detached('chess');resetChat();if(publicRoomInfo){const prev=publicRoomInfo;publicRoomInfo=null;fetch('/api/match/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({clientId:publicClientId,room:prev.room})}).catch(()=>{});}token++;try{conn?.close()}catch(e){}try{peer?.destroy()}catch(e){}conn=null;peer=null;connected=false;room='';promotion=null;drawOffer=null;rematchOffer=null;$l('livePromotion').hidden=true;clearTimeout(latencyTimer)}
  function id(){let a=new Uint8Array(7);crypto.getRandomValues(a);return 'EUGEN-'+Array.from(a,b=>b.toString(16).padStart(2,'0')).join('').toUpperCase()}
  const valid=s=>/^EUGEN-[0-9A-F]{14}$/.test(String(s||'').trim().toUpperCase());
  function peerReady(name,myToken){return new Promise(async(ok,no)=>{
@@ -3100,13 +3129,13 @@ window.ArenaV161Presence=(()=>{
   rematchOffer=opponent(actor);setStatus(actor===side?'Rückspiel angeboten.':'Dein Freund möchte ein Rückspiel.');sync()
  }
  function answerRematch(actor,accept){if(!connected||!outcome)return;if(!host()){send({type:'rematchAnswer',accept});setStatus('Antwort auf Rückspiel gesendet.');return}
-  if(rematchOffer!==actor)return;rematchOffer=null;if(accept){clearSavedSession();baseReset(timeControl);clockRunning=true;clockAt=Date.now();serverClockMoveNo=-1;startServerClock(true)}else setStatus('Rückspiel abgelehnt.');sync()
+  if(rematchOffer!==actor)return;rematchOffer=null;if(accept){clearSavedSession();side=opponent(side);baseReset(timeControl);clockRunning=true;clockAt=Date.now();serverClockMoveNo=-1;startServerClock(true)}else setStatus('Rückspiel abgelehnt.');sync()
  }
  function render(){
   const el=$l('liveBoard');el.replaceChildren();const turn=asSide();const targets=selected&&!outcome&&connected&&turn===side?egLegal(position,turn,ep,castle).filter(m=>m.from===selected).map(m=>m.to):[];
   for(let row=0;row<8;row++)for(let col=0;col<8;col++){
    const r=side==='b'?row+1:8-row,f=side==='b'?7-col:col,sq=egSquare(f,r),pc=position[sq],cell=document.createElement('button');cell.type='button';cell.className='sq rook-square '+(((f+r)%2===1)?'light':'dark');
-   if(selected===sq)cell.classList.add('selected');else if(last.includes(sq))cell.classList.add('last');if(targets.includes(sq))cell.classList.add('target');
+   if(selected===sq)cell.classList.add('selected');else if(last.includes(sq))cell.classList.add('last');if(targets.includes(sq))cell.classList.add('target');liveQueue.mark(cell,sq);
    cell.setAttribute('aria-label',sq+(pc?' '+pc:''));if(pc)cell.innerHTML=figure(pc);
    if(col===0){let c=document.createElement('span');c.className='coord rank';c.textContent=r;cell.appendChild(c)}
    if(row===7){let c=document.createElement('span');c.className='coord file';c.textContent=egFiles[f];cell.appendChild(c)}
@@ -3126,9 +3155,11 @@ window.ArenaV161Presence=(()=>{
   $l('v115Analyse').hidden=!canReview;
   $l('v116AnalysisTip').hidden=canReview;
   for(const button of emojiEl.querySelectorAll('button'))button.disabled=false; // v196: nie aufgrund der Zugfolge/Renderphase sperren
-  drawClocks()
+  drawClocks();
+  queueMicrotask(()=>liveQueue.tick(position,side,liveRecordId,moveNo,asSide(),!connected||!!outcome||$l('liveGame').hidden,ep,castle,localMove));
  }
- function click(sq){if(outcome||!connected||promotion||asSide()!==side)return;
+ function click(sq){if(outcome||!connected||promotion)return;
+  if(asSide()!==side)return liveQueue.pick(sq,position,side,liveRecordId,moveNo);
   const pc=position[sq];if(pc&&egSide(pc)===side){selected=selected===sq?null:sq;render();return}if(!selected)return;
   const move=egLegal(position,side,ep,castle).find(m=>m.from===selected&&m.to===sq);
   if(!move){setStatus('Dieser Zug ist nicht erlaubt.');render();return}
@@ -7783,7 +7814,17 @@ new MutationObserver(installWhatsapp).observe(document.body,{childList:true,subt
  function explain(i){
   const a=hAnalysis[i],p=main[i],q=main[i+1],u=a.nextBest;
   const desc=a.drop>=320?'Grober Fehler':a.drop>=170?'Fehler':'Ungenauigkeit';
-  const lines=[desc+' · Gespielt: '+q.label+' · Besser: '+hPrettyMove(a.best)+'.'];
+  const lines=[desc+' · Gespielt: '+q.label+' · Besser: '+hPrettyMove(a.best)+'.']; 
+  const alt=p.legal.find(m=>m.from+m.to===a.best.slice(0,4));
+  if(alt){
+   const b=advance(p,alt.promotion?{...alt,promotion:a.best[4]||'q'}:alt);
+   const target=p.board[alt.epCapture||alt.to],threat=a.nextBest?.slice(2,4);
+   const pieceName=c=>({p:'Bauer',n:'Springer',b:'Läufer',r:'Turm',q:'Dame',k:'König'})[c?.toLowerCase()];
+   if(egCheck(b.board,b.side))lines.push(b.legal.length?'Der bessere Zug gibt Schach und erzwingt eine Antwort.':'Der bessere Zug setzt sofort matt.');
+   else if(target)lines.push('Damit schlägst du auf '+(alt.epCapture||alt.to)+' eine Figur ('+pieceName(target)+').');
+   else if(threat&&p.board[threat]&&egSide(p.board[threat])===p.side&&alt.from===threat&&!egAttack(b.board,alt.to,b.side))lines.push('So bringst du die Figur auf '+threat+' in Sicherheit.');
+   else if(threat&&b.board[threat]&&egSide(b.board[threat])===p.side&&egAttack(q.board,threat,q.side)&&!egAttack(b.board,threat,b.side))lines.push('So verhinderst du den Angriff auf '+threat+'.');
+  }
   const reply=q.legal.find(m=>m.from+m.to===u?.slice(0,4));
   if(reply){
    const next=advance(q,reply.promotion?{...reply,promotion:u[4]||'q'}:reply);
@@ -8352,7 +8393,7 @@ async function sync(){
 }
 function record(g,undo=false){
  load();if(!g||g.awardOwner!==who||who==='pending')return;
- const row=undo?null:resultFor(g);if(!undo&&!row)return;
+ const row=undo?null:resultFor(g);if(!undo&&!row)return;window.clubRecord?.(g,row);
  const old=doc.games[g.id];
  if(row&&old)row.f=[...new Set([...old.f,...row.f])];
  if(JSON.stringify(old||null)===JSON.stringify(row))return;
@@ -8362,7 +8403,7 @@ function record(g,undo=false){
  if(!remote||who==='guest')update(awardSummary(doc),true);
  if(who!=='guest')schedule();
 }
-window.arenaPrizes={owner,record:(...args)=>{try{record(...args)}catch{status='Auswertung ausstehend'}}};
+window.arenaPrizes={owner,resultFor,record:(...args)=>{try{record(...args)}catch{status='Auswertung ausstehend'}}};
 
 function safe(v){return String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')}
 function medals(p){return '<span class="prMini">'+p.favorites.map(k=>jewel(k)).join('')+'</span>'}
@@ -8441,6 +8482,147 @@ window.addEventListener('storage',e=>{if(e.key==='arena71_token'){load();renderS
 setInterval(()=>{if(who!==owner()){load();renderShelf();sync()}},3000);
 setInterval(()=>{if(status&&navigator.onLine&&who!=='guest')sync()},90000);
 load();renderShelf();sync();
+})();
+</script>
+<style>
+#clubOpen,.arenaQueue,#club button,#club select,#club input{box-sizing:border-box;border:1px solid #977749;border-radius:12px;background:#193551;color:#ffe0a2;padding:10px;font:600 15px system-ui;min-height:44px;max-width:100%;cursor:pointer}
+#clubOpen,.arenaQueue{display:block;width:100%;margin:8px auto}
+#clubOpen{background:linear-gradient(115deg,#153754,#0b182c);border-color:#e4ba70}
+#liveBoard .arenaQueued,#eugenBoard .arenaQueued{box-shadow:inset 0 0 0 4px #25e3d3!important}
+#club{box-sizing:border-box;width:min(95vw,650px);max-height:87vh;max-height:87dvh;overflow:auto;background:#0c1e32;color:#e3edf9;border:1px solid #d6ae6e;border-radius:21px;padding:16px;font:16px/1.45 system-ui;text-align:left;overflow-wrap:anywhere}
+#club::backdrop{background:#030b17cd}
+#club h2,#club h3,#club strong{color:#ffdc95;margin:12px 0}
+#club button{margin:3px 3px 3px 0}
+#club [aria-pressed=true]{background:#ffdb91;color:#112039}
+#club label{display:flex;align-items:center;gap:8px;min-height:44px}
+#club input[type=checkbox]{width:21px;accent-color:#eac67a}
+#club input[type=text],#club select{width:100%;margin:6px 0}
+#club table{width:100%;border-collapse:collapse;font-size:14px}
+#club th,#club td{text-align:left;padding:9px 3px;border-bottom:1px solid #324a60}
+#club th{color:#ffda8b}
+#club article{background:#142c44;border-radius:14px;padding:13px;margin:12px 0}
+#club svg{display:block;width:100%;height:auto}
+#club small{color:#b6cadd}
+</style>
+<dialog id="club" aria-labelledby="clubTitle"><button type="button" style="float:right" id="clubClose" aria-label="Schließen">✕</button><h2 id="clubTitle">♞ Mein Schach</h2>
+<div id="clubTabs"><button>Fortschritt</button><button>Training</button><button>Freunde</button><button>Turnier</button></div>
+<div id="clubView"></div><p role="status" id="clubInfo"></p></dialog>
+<script>
+(()=>{
+ const by=id=>document.getElementById(id),dialog=by('club'),view=by('clubView'),info=by('clubInfo'),owner=()=>window.arenaPrizes.owner();
+ const safe=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+ const date=t=>new Date(t).toLocaleDateString('de-DE'),day=86400000;
+ const book=[
+ ['e2e4e7e5g1f3b8c6f1b5','Spanisch'],['e2e4e7e5g1f3b8c6f1c4','Italienisch'],['e2e4e7e5g1f3b8c6d2d4','Schottisch'],['e2e4e7e5g1f3g8f6','Russisch'],['e2e4e7e5f2f4','Königsgambit'],['d2d4d7d5c2c4','Damengambit'],['e2e4c7c5','Sizilianisch'],['e2e4e7e6','Französisch'],['e2e4c7c6','Caro-Kann'],['e2e4d7d5','Skandinavisch'],['e2e4e7e5','Offenes Spiel'],['d2d4g8f6','Indisch'],['d2d4d7d5','Damenspiel'],['c2c4','Englisch'],['g1f3','Springerstart'],['e2e4','Königsbauer'],['d2d4','Damenbauer']];
+ function opening(g){const moves=g.moves.slice(0,5).join('');return book.find(([p])=>moves.startsWith(p))?.[1]||'Sonstige'}
+ const key=()=> 'club.v1.'+owner();
+ function log(){try{return JSON.parse(localStorage.getItem(key())||'[]')}catch{return []}}
+ function add(rows,g,row){
+  const i=rows.findIndex(x=>x.id===g.id);if(i>=0)rows.splice(i,1);
+  if(row)rows.push({id:g.id,t:g.date,r:row.r,o:opening(g),s:g.playerSide});
+ }
+ function save(rows){rows.sort((a,b)=>a.t-b.t);try{localStorage.setItem(key(),JSON.stringify(rows.slice(-3000)))}catch{info.textContent='Gerätespeicher voll.'}}
+ window.clubRecord=(g,row)=>{try{const rows=log();add(rows,g,row);save(rows)}catch{}};
+ const archive=()=>hGames.filter(g=>g.awardOwner===owner()&&g.moves?.length);
+ function table(headers,rows){return '<table><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+safe(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
+ function graph(values){
+  if(!values.length)return '<p>Noch keine Partien im Zeitraum.</p>';
+  const lo=Math.min(...values),hi=Math.max(...values),coords=values.map((v,i)=>[8+380*i/Math.max(1,values.length-1),hi===lo?55:99-88*(v-lo)/(hi-lo)]);
+  const last=coords.at(-1);
+  return '<svg viewBox="0 0 396 110" role="img" aria-label="Verlauf von '+values[0]+' bis '+values.at(-1)+'"><path d="M8 11H388M8 55H388M8 99H388" stroke="#38526a"/><polyline points="'+coords.join(' ')+'" fill="none" stroke="#63dbbd" stroke-width="3"/><circle cx="'+last[0]+'" cy="'+last[1]+'" r="5" fill="#ffda91"/></svg><small>Start '+values[0]+' · Tief '+lo+' · Hoch '+hi+' · Zuletzt '+values.at(-1)+'</small>';
+ }
+ let turn=0,who,days=30;
+ async function api(route,body={}){
+  if(who!==owner())throw Error('Profil erneut öffnen.');
+  const r=await fetch('/api/bilanz/'+route,{method:'POST',headers:{Authorization:'Bearer '+localStorage.getItem('arena71_token'),'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const data=await r.json();if(!r.ok)throw Error(data.error||'Server nicht verfügbar.');return data
+ }
+ function progress(rows,personal){
+  let streak=0,record=0;
+  for(const x of rows){streak=x.r===1?streak+1:0;record=Math.max(record,streak)}
+  const cutoff=Date.now()-day*days,period=rows.filter(x=>x.t>=cutoff),groups=new Map();
+  let sum=0;
+  const scores=period.map((x,i)=>{
+   const name=x.o+' · '+(x.s==='w'?'W':'S'),g=groups.get(name)||[0,0,0];
+   g[1-x.r]++;groups.set(name,g);sum+=(x.r+1)/2;return Math.round(100*sum/(i+1));
+  });
+  const points=personal?.points||[];
+  view.innerHTML='<article><strong>Siegesserie '+streak+' · Rekord '+record+'</strong><br><small>'+rows.length+' abgeschlossene Partien auf diesem Gerät</small></article>'+
+   [7,30,365].map((n,i)=>'<button data-days="'+n+'" aria-pressed="'+(days===n)+'">'+['Woche','Monat','Jahr'][i]+'</button>').join('')+
+   (personal?'<article><strong>Online-Elo '+personal.rating+' · Rekord '+Math.max(1200,...points.map(x=>x.rating))+'</strong>'+graph(points.filter(p=>Date.parse(p.date)>=cutoff).map(p=>p.rating))+'<br><small>Bestätigte Freundschaftspartien · bis zu 2.000 Werte</small></article>':'<p>Online-Elo ab der ersten bestätigten Freundschaftspartie.</p>')+
+   '<article><strong>Punktequote · '+period.length+' Partien</strong>'+graph(scores)+'<br><small>In Spielreihenfolge · Sieg 1, Remis ½, Niederlage 0</small></article>'+
+   (groups.size?'<h3>Eröffnungen</h3><small>Eigene Farbe W / S · nach Zugfolge</small>'+table(['Start','Siege','Remis','Verl.'],[...groups].map(([n,g])=>[n,...g])):'');
+  view.querySelectorAll('[data-days]').forEach(b=>b.onclick=()=>{days=+b.dataset.days;progress(rows,personal)});
+ }
+ function training(){
+  const games=archive().map(g=>{
+   const a=hV91Load(g),n=a.filter((x,i)=>i%2===Number(g.playerSide==='b')&&x&&!x.skipped&&x.best&&x.best!==g.moves[i]&&x.drop>=75).length;
+   return {g,n,ready:a.length&&!a.some(x=>!x||x.skipped)}
+  }).sort((a,b)=>b.n-a.n);
+  view.innerHTML='<h3>Meine Aufgaben</h3><p>Finde einen besseren Zug in deinen eigenen Partien. Die meisten Übungsstellungen stehen oben.</p>';
+  if(!games.length)view.append('Noch keine Partien im Archiv dieses Profils.');
+  for(const {g,n,ready} of games){
+   const el=document.createElement('article'),b=document.createElement('button');
+   el.textContent=date(g.date)+' · '+opening(g)+' · '+(g.playerSide==='b'?'Schwarz':'Weiß')+' ';
+   b.textContent=n?'Trainieren · '+n:ready?'Ansehen':'Analysieren';
+   b.onclick=()=>{dialog.close();hOpen(g);if(n)queueMicrotask(()=>{by('coachSide').value=g.playerSide;by('coachRun').click()})};
+   el.append(b);view.append(el)
+  }
+ }
+ function friends(items){
+  const games=items.filter(x=>x.game==='chess');
+  if(!games.length){view.textContent='Noch keine bestätigten Schachpartien.';return}
+  view.innerHTML='<h3>Direkter Vergleich</h3><select id="rival" aria-label="Gegner">'+[...new Set(games.map(x=>x.opponent))].map(x=>'<option>'+safe(x)+'</option>').join('')+'</select><div id="rivals"></div>';
+  const select=by('rival');
+  select.onchange=()=>{
+   const all=games.filter(x=>x.opponent===select.value),labels={win:'Sieg',draw:'Remis',loss:'Niederlage'};
+   by('rivals').innerHTML='<article>'+Object.keys(labels).map(k=>labels[k]+' '+all.filter(x=>x.result===k).length).join(' · ')+'</article>'+table(['Datum','Ergebnis'],all.map(x=>[date(x.date),labels[x.result]]));
+  };select.onchange()
+ }
+ function cup(friends,id){
+  const k='club.cup.'+who;
+  view.innerHTML='<h3>Freundesturnier</h3><p>Jeder gegen jeden. Alle müssen untereinander befreundet sein. Die erste nach Turnierstart von beiden Seiten bestätigte Schachpartie je Paar zählt automatisch, auch bei parallelen Turnieren.</p><small>Sieg 1 · Remis ½ · Niederlage 0. Bei Gleichstand zählen Siege, dann der Name.</small><article><input type="text" id="cupCode" placeholder="Turniercode einfügen" aria-label="Turniercode" maxlength="1200"><button id="cupShow">Öffnen / Aktualisieren</button><button id="cupCopy">Code kopieren</button><div id="cupStand"></div></article><details><summary>Neues Turnier · 2 bis 8 Spieler</summary>'+friends.map((f,i)=>'<label><input type="checkbox" value="'+i+'">'+safe(f.name)+'</label>').join('')+(friends.length?'<button id="cupNew">Mit Auswahl starten</button>':'Füge zuerst Freunde hinzu.')+'</details>';
+  const input=by('cupCode'),stand=by('cupStand'),go=by('cupShow'),create=by('cupNew');
+  input.value=localStorage.getItem(k)||'';
+  by('cupCopy').onclick=async()=>{try{await navigator.clipboard.writeText(input.value);info.textContent='Code kopiert.'}catch{input.select();info.textContent='Code zum Kopieren markiert.'}};
+  async function run(body){
+   if(go.disabled)return;
+   go.disabled=true;if(create)create.disabled=true;info.textContent='Lädt …';
+   try{
+    const r=await api('cup',body);
+    if(turn!==id||who!==owner())return;
+    input.value=r.code;
+    stand.innerHTML='<p>Seit '+date(r.start)+' · Teile den Code mit allen Teilnehmern. Verabredet euch über Freunde → Schach.</p>'+table(['Platz','Name','Spiele','Siege','Pkt.'],r.table.map((x,i)=>[i+1,x.name,x.games,x.wins,x.points]))+'<h3>Spielplan</h3>'+table(['Spieler A','Spieler B','A / B'],r.fixtures);
+    info.textContent='';localStorage.setItem(k,r.code);
+   }catch(e){if(id===turn)info.textContent=e.message}
+   finally{go.disabled=false;if(create)create.disabled=false}
+  }
+  go.onclick=()=>run({code:input.value.trim()});
+  if(create)create.onclick=()=>run({mode:'create',players:Array.from(view.querySelectorAll('input:checked'),x=>friends[x.value].code)});
+  if(input.value)go.click()
+ }
+ const tabs=Array.from(by('clubTabs').children);
+ async function open(i){
+  const id=++turn;who=owner();info.textContent='';view.textContent='Lädt …';dialog.scrollTop=0;
+  tabs.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+  if(who==='pending'){view.textContent='Profil wird geladen. Bitte erneut versuchen.';return}
+  try{
+   if(i===1)return training();
+   if(i===0){
+    const rows=log();
+    for(const g of archive()){try{const r=window.arenaPrizes.resultFor(g);if(r)add(rows,g,r)}catch{}}
+    save(rows);progress(rows);
+    if(who==='guest')return;
+    const r=await api('rating');if(id===turn&&who===owner())progress(rows,r.personal);return
+   }
+   if(who==='guest'){view.textContent='Bitte melde dich zuerst im Profil an.';return}
+   const r=i===2?await api('history'):await api('cup',{mode:'friends'});
+   if(turn===id&&who===owner())i===2?friends(r.items):cup(r.friends,id)
+  }catch(e){if(id===turn){if(i)view.textContent='';info.textContent=e.message}}
+ }
+ tabs.forEach((b,i)=>b.onclick=()=>open(i));
+ by('clubOpen').onclick=()=>{dialog.showModal();open(0)};
+ by('clubClose').onclick=()=>dialog.close();dialog.onclose=()=>{turn++;view.replaceChildren()};
 })();
 </script>
 </body></html>
