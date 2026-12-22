@@ -253,7 +253,7 @@ function calculateRatings(rows){
   p.rating+=change;
   p[score===1?'wins':score===0?'losses':'draws']++;
   p.points.push({date,rating:p.rating});
-  if(p.points.length>60)p.points.shift();
+  if(p.points.length>2000)p.points.shift();
   players.set(id,p);
  }
  for(const r of rows){
@@ -284,6 +284,57 @@ async function chessRatings(){
  }
  return ratingCache;
 }
+// A signed invitation defines the event. Only mutually reported games score.
+function cupTable(players,rows){
+ const table=players.map(p=>({name:p.name,points:0,games:0,wins:0}));
+ const ids=new Map(players.map((p,i)=>[p.id,i])),seen=new Map(),pairs=new Map();
+ for(const r of rows){
+  const i=ids.get(r.player_id),j=ids.get(r.opponent_id);
+  if(i==null||j==null||i===j||r.game!=='chess'||!['w','b','draw'].includes(r.winner))continue;
+  const key=Math.min(i,j)+'-'+Math.max(i,j);
+  if(pairs.has(key))continue;
+  const prev=seen.get(r.match_id);
+  if(!prev){seen.set(r.match_id,r);continue}
+  if(prev.player_id!==r.opponent_id||prev.opponent_id!==r.player_id||prev.side===r.side||prev.winner!==r.winner)continue;
+  const win=r.winner==='draw'?null:r.winner===r.side?i:j;
+  for(const k of [i,j]){table[k].games++;table[k].points+=win===null ? 0.5:Number(win===k);if(win===k)table[k].wins++}
+  pairs.set(key,win);
+ }
+ const fixtures=[];
+ players.forEach((p,i)=>players.slice(i+1).forEach((q,k)=>{
+  const w=pairs.get(i+'-'+(i+k+1));
+  fixtures.push([p.name,q.name,w===undefined?'offen':w===null?'½ : ½':w===i?'1 : 0':'0 : 1']);
+ }));
+ return {table:table.sort((a,b)=>b.points-a.points||b.wins-a.wins||a.name.localeCompare(b.name)),fixtures};
+}
+async function cupEndpoint(a,v,res){
+ const sign=s=>crypto.createHmac('sha256',tokenSecret).update('cup/v1/'+s).digest('base64url');
+ const bad=()=>reply(res,400,{error:'Ungültiger Turniercode.'});
+ if(v?.mode==='friends')return reply(res,200,{friends:(await lists(a)).friends});
+ let code=v?.code,roster,start;
+ if(v?.mode==='create'){
+  const friends=(await lists(a)).friends;
+  if(!Array.isArray(v.players)||!v.players.length||v.players.length>7||new Set(v.players).size!==v.players.length||!v.players.every(c=>friends.some(p=>p.code===c)))return reply(res,400,{error:'Wähle 1 bis 7 Freunde.'});
+  start=Date.now();roster=[a.code,...v.players];
+  const body=Buffer.from(JSON.stringify([start,roster])).toString('base64url');
+  code=body+'.'+sign(body);
+ }else{
+  if(typeof code!=='string')return bad();
+  const parts=code.split('.');
+  if(parts.length!==2||sign(parts[0])!==parts[1])return bad();
+  [start,roster]=JSON.parse(Buffer.from(parts[0],'base64url').toString());
+  if(!roster.includes(a.code))return reply(res,403,{error:'Du bist für dieses Turnier nicht eingetragen.'});
+ }
+ const people=await accounts({code:'in.('+roster.join(',')+')',select:'id,name,code'});
+ const players=roster.map(c=>people.find(p=>p.code===c));
+ if(players.some(p=>!p))return reply(res,404,{error:'Teilnehmer nicht verfügbar.'});
+ const ids='in.('+players.map(p=>p.id).join(',')+')',rows=[];
+ for(;;){
+  const batch=await db('arena_match_reports','GET',{game:'eq.chess',created_at:'gte.'+new Date(start).toISOString(),player_id:ids,opponent_id:ids,select:'match_id,player_id,opponent_id,game,side,winner,created_at',order:'created_at.asc,match_id.asc,player_id.asc',limit:500,offset:rows.length});
+  rows.push(...batch);if(batch.length<500)break;
+ }
+ return reply(res,200,{code,start,...cupTable(players,rows)});
+}
 async function bilanzEndpoint(req,res,url){
  if(req.method!=='POST')return reply(res,405,{error:'POST erforderlich'});
  let raw='';try{for await(const c of req){raw+=c;if(raw.length>2048)return reply(res,413,{error:'Too large'})}}catch{return reply(res,400,{error:'Invalid body'})}
@@ -291,6 +342,7 @@ async function bilanzEndpoint(req,res,url){
  const id=authId(req),a=id?await findId(id):null;
  if(!a)return reply(res,401,{error:'Bitte unter Profil anmelden.'});
  const action=url.pathname.slice('/api/bilanz/'.length);
+ if(action==='cup')return await cupEndpoint(a,v,res);
  if(action==='rating'){
   const ratings=await chessRatings();
   return reply(res,200,{personal:ratings.get(a.id)||null});
@@ -313,7 +365,7 @@ async function bilanzEndpoint(req,res,url){
   const confirmed=rows.filter(x=>x.player_id===a.id).filter(x=>{
    const other=map.get(x.match_id+'|'+x.opponent_id);
    return other&&other.player_id===x.opponent_id&&other.opponent_id===a.id&&other.game===x.game&&other.side!==x.side&&other.winner===x.winner;
-  }).slice(0,100);
+  }).slice(0,500);
   const ids=[...new Set(confirmed.map(x=>x.opponent_id))];
   const players=ids.length?await accounts({id:'in.('+ids.join(',')+')',select:'id,name'}):[];
   const names=new Map(players.map(x=>[x.id,x.name]));
