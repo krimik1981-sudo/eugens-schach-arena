@@ -9,12 +9,42 @@ permissions: {}
 jobs:
   readiness:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 22
     steps:
       - name: Check Arena and database availability
         run: |
-          for attempt in 1 2 3; do
-            if curl -fsS --max-time 75 'https://eugens-schach-arena-online.onrender.com/ready' | jq -e '.status == "ready"'; then exit 0; fi
-            sleep 20
+          url='https://eugens-schach-arena-online.onrender.com/ready'
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          for delay in 60 120 240 0; do
+            : > "$tmp/headers"
+            if code=$(curl -sS --max-time 75 -D "$tmp/headers" -o "$tmp/body" -w '%{http_code}' "$url"); then
+              if [[ "$code" == 200 ]] && jq -e '.status == "ready"' "$tmp/body" >/dev/null; then
+                echo "Arena and database ready"
+                exit 0
+              fi
+              echo "Readiness check failed (HTTP $code)"
+            else
+              echo "Readiness request failed"
+            fi
+            if (( delay == 0 )); then break; fi
+            if [[ "$code" == 429 || "$code" == 503 ]]; then
+              retry=$(grep -i '^retry-after:' "$tmp/headers" | tail -1 | cut -d: -f2- | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' || true)
+              if [[ "$retry" =~ ^[0-9]{1,10}$ ]]; then
+                seconds=$((10#$retry))
+              elif [[ -n "$retry" ]] && stamp=$(date -u -d "$retry" +%s 2>/dev/null); then
+                seconds=$((stamp - $(date +%s)))
+              else
+                seconds=0
+              fi
+              if (( seconds > 300 )); then
+                echo "Retry-After exceeds 5 minutes. Stopping without another request."
+                break
+              fi
+              if (( seconds > delay )); then delay=$seconds; fi
+            fi
+            echo "Retrying in $delay seconds"
+            sleep "$delay"
           done
+          echo "::error::Arena readiness could not be confirmed"
           exit 1
