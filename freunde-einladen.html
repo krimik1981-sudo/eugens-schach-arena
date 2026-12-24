@@ -2,138 +2,150 @@
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Freunde einladen – Eugens Schach Arena</title>
 <style>
-:root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif}body{margin:0;background:#0c1426;color:#f7fafc;min-height:100vh;display:grid;place-items:center}
-main{width:min(430px,calc(100% - 36px));padding:26px;border:1px solid #354664;border-radius:18px;background:#17243c;box-sizing:border-box}
+:root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif}body{margin:0;background:#0c1426;color:#f7fafc;min-height:100vh;display:flex;align-items:center;justify-content:center}
+main{width:calc(100% - 24px);max-width:430px;padding:20px;border:1px solid #354664;border-radius:18px;background:#17243c;box-sizing:border-box}
 h1{color:#ffdc95;font-size:24px;margin:0 0 8px}p{color:#ccd7eb}label{display:block;margin-top:15px;margin-bottom:6px}
 input,button{width:100%;box-sizing:border-box;padding:13px;border-radius:9px;font:inherit}input{background:#0e1a30;border:1px solid #52617c;color:white}
 button{border:0;margin-top:13px;cursor:pointer;background:#17664d;color:white;font-weight:700}button.secondary{background:#324768}button:disabled{opacity:.6;cursor:wait}
 #status{min-height:22px;white-space:pre-wrap}a{color:#b4d2ff}#account{display:none}small{color:#b1bfda}
 [hidden]{display:none!important}#status{color:#ffe0a2;overflow-wrap:anywhere}button{min-height:46px}small{display:block;margin-top:12px}#who{overflow-wrap:anywhere}</style></head><body><main>
-<h1>♟ Eugens Schach Arena</h1><p id="intro">Lade Freunde über WhatsApp zu Schach und Dame ein.</p>
-<section id="login" hidden>
+<h1>♟ Eugens Schach Arena</h1><p id="intro">Schach und Dame mit Freunden spielen.</p>
+<section id="login">
 <label for="name">Spielername</label><input id="name" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="28" placeholder="3–28 Zeichen">
 <label for="password">Passwort</label><input id="password" type="password" autocomplete="current-password">
 <small>Neues Konto: 8–128 Zeichen für das Passwort. Schon registriert? Wähle „Anmelden“.</small>
-<button id="signUp">Neues Konto erstellen</button><button id="signIn" class="secondary">Anmelden</button></section>
-<p id="status" role="status" aria-live="polite"></p>
+<button id="signUp" disabled>Neues Konto erstellen</button><button id="signIn" disabled class="secondary">Anmelden</button></section>
+<p id="status" role="status" aria-live="polite">Falls die Tasten inaktiv bleiben, öffne den WhatsApp-Link direkt in Chrome oder Safari mit aktiviertem JavaScript.</p>
 <button id="retry" hidden>Erneut versuchen</button>
 <section id="account"><p id="who"></p>
 <button id="send" hidden>Freundschaftsanfrage senden</button>
 <button id="share">🟢 Über WhatsApp einladen</button>
 <button id="copy" class="secondary">Einladungslink kopieren</button>
 <p><a href="/">Zur Arena</a></p><button id="logout" class="secondary">Abmelden</button></section>
-<small id="tip" hidden>In WhatsApp geöffnet? Für die Anmeldung in Safari oder Chrome öffne diesen Link dort. Nutze auf einem anderen Gerät „Anmelden“ mit demselben Konto.</small>
+<small id="tip" hidden>Probleme in WhatsApp? Öffne den Link über das Menü im Browser. Hast du schon ein Konto, wähle „Anmelden“.</small>
 </main><script>
+(function(){
 'use strict';
-const $=id=>document.getElementById(id);
-const TOKEN='arena71_token',PROFILE='eugens_arena_profil_v1';
-const qs=new URLSearchParams(location.search);
-const invited=(qs.get('code')||'').trim().toUpperCase();
-const valid=/^EF-[A-F0-9]{18}$/.test(invited);
-let token='',profile=null,busy=false;
-const say=s=>{$('status').textContent=s};
+function $(id){return document.getElementById(id)}
+var TOKEN='arena71_token', PROFILE='eugens_arena_profil_v1';
+var param=/(?:^|[?&])code=([^&]*)/.exec(location.search);
+var invited='';
+try{if(param)invited=decodeURIComponent(param[1]).trim().toUpperCase()}catch(ignore){}
+var valid=/^EF-[A-F0-9]{18}$/.test(invited);
+var token='',profile=null,busy=false;
+function say(s){$('status').textContent=s}
 function lock(flag){
  busy=flag;
- for(const id of ['signIn','signUp','send','logout','retry'])$(id).disabled=flag;
+ ['signIn','signUp','send','logout','retry'].forEach(function(id){$(id).disabled=flag});
 }
 function view(){
  $('login').hidden=!!profile;
  $('account').style.display=profile?'block':'none';
  $('who').textContent=profile?'Angemeldet als '+profile.name:'';
  $('send').hidden=!profile||!valid||profile.code===invited;
- $('copy').hidden=$('share').hidden=valid&&profile?.code!==invited;
+ $('copy').hidden=$('share').hidden=!!(valid&&profile&&profile.code!==invited);
  if(valid){
   $('intro').textContent=profile?(profile.code===invited?'Das ist dein eigener Einladungslink.':'Du wurdest zu Schach und Dame eingeladen.'):'Du wurdest eingeladen! Wenn du dich registrierst oder anmeldest, senden wir deine Freundschaftsanfrage und öffnen die Arena.';
- }else if(qs.has('code'))$('intro').textContent='Der Einladungscode ist ungültig. Bitte um einen neuen Link.';
+ }else if(param)$('intro').textContent='Der Einladungscode ist ungültig. Bitte um einen neuen Link.';
 }
-async function api(action,data={}){
- const r=await fetch('/api/friends/'+action,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(data)});
- const body=await r.json().catch(()=>null);
- if(!r.ok||!body?.profile?.code)throw Object.assign(new Error(body?.error||'Server nicht erreichbar. Bitte erneut versuchen.'),{status:r.status});
- return body;
+function api(action,data){
+ var headers={'Content-Type':'application/json'};
+ if(token)headers.Authorization='Bearer '+token;
+ return fetch('/api/friends/'+action,{method:'POST',headers:headers,body:JSON.stringify(data||{})}).then(function(r){
+  return r.json().catch(function(){return null}).then(function(body){
+   if(!r.ok||!body||!body.profile||!body.profile.code){
+    var e=Error(body&&body.error||'Server nicht erreichbar. Bitte erneut versuchen.');
+    e.status=r.status;throw e;
+   }
+   return body;
+  });
+ });
 }
-function remember(result){
- if(!result.token)throw Error('Anmeldung fehlgeschlagen. Bitte erneut anmelden.');
- localStorage.setItem(TOKEN,result.token);
- token=result.token;
- profile=result.profile;
- view();
+function reset(){
+ try{if(localStorage.getItem(TOKEN)===token)localStorage.removeItem(TOKEN)}catch(ignore){}
+ token='';profile=null;view();say('Abgemeldet.');
 }
-function syncName(){
- let p={};
- try{p=JSON.parse(localStorage.getItem(PROFILE))||{}}catch{}
- localStorage.setItem(PROFILE,JSON.stringify({...p,name:profile.name,code:profile.code,avatar:profile.avatar||'♟️'}));
-}
-async function send(){
+function unlock(){lock(false)}
+function send(){
  if(!valid||!profile||profile.code===invited)return;
  lock(true);say('Angemeldet. Freundschaftsanfrage wird gesendet …');
- try{
+ return Promise.resolve().then(function(){
   if(localStorage.getItem(TOKEN)!==token)return location.reload();
-  const r=await api('request',{code:invited});
-  if(localStorage.getItem(TOKEN)!==token)return location.reload();
-  say(r.message||'Anfrage gesendet.');
-  location.replace('/');
- }catch(e){
+  return api('request',{code:invited}).then(function(r){
+   if(localStorage.getItem(TOKEN)!==token)return location.reload();
+   say(r.message||'Anfrage gesendet.');location.replace('/');
+  });
+ }).catch(function(e){
   if(e.status===401){reset();say('Bitte erneut anmelden.');return}
   say('Dein Konto besteht. '+e.message+' Du kannst die Arena auch direkt öffnen.');
   $('send').textContent='Anfrage erneut versuchen';
- }finally{lock(false)}
+ }).then(unlock);
 }
-async function login(register){
+function login(register){
  if(busy)return;
- const name=$('name').value.trim(),password=$('password').value;
+ var name=$('name').value.trim(),password=$('password').value;
  if(!name||!password)return say('Bitte Name und Passwort eingeben.');
- if(register&&!/^[\p{L}\p{N}_ .-]{3,28}$/u.test(name))return say('Spielername: 3–28 Zeichen. Erlaubt sind Buchstaben, Zahlen, Leerzeichen, Punkt, Bindestrich und Unterstrich.');
+ if(register&&(name.length<3||name.length>28))return say('Spielername: 3–28 Zeichen.');
  if(register&&(password.length<8||password.length>128))return say('Das Passwort muss 8–128 Zeichen lang sein.');
  lock(true);say(register?'Konto wird erstellt …':'Anmeldung läuft …');
- try{
+ return Promise.resolve().then(function(){
   if(localStorage.getItem(TOKEN))return location.reload();
-  const result=await api(register?'register':'login',{name,password});
-  $('password').value='';
-  try{remember(result);syncName()}catch{return say('Dein Konto besteht. Öffne den Link in Safari oder Chrome und wähle „Anmelden“.')}
-  if(valid&&profile.code!==invited)await send();
-  else say(register?'Konto erstellt.':'Angemeldet.');
- }catch(e){
-  if(register&&e.status===409){say('Dieser Name ist bereits vergeben. Ist es dein Konto? Wähle „Anmelden“. Sonst wähle einen anderen Namen.')}
+  return api(register?'register':'login',{name:name,password:password}).then(function(result){
+   if(!result.token)throw Error('Anmeldung fehlgeschlagen.');
+   $('password').value='';
+   try{
+    localStorage.setItem(TOKEN,result.token);
+    token=result.token;profile=result.profile;view();
+   }catch(ignore){say('Dein Konto besteht. Öffne den Link in Safari oder Chrome und wähle „Anmelden“.');return}
+   var p={};
+   try{p=JSON.parse(localStorage.getItem(PROFILE))||{}}catch(ignore){}
+   try{p.name=profile.name;p.code=profile.code;p.avatar=profile.avatar||'♟️';localStorage.setItem(PROFILE,JSON.stringify(p))}catch(ignore){}
+   if(valid&&profile.code!==invited)return send();
+   say(register?'Konto erstellt.':'Angemeldet.');
+  });
+ }).catch(function(e){
+  if(register&&e.status===409)say('Dieser Name ist bereits vergeben. Ist es dein Konto? Wähle „Anmelden“. Sonst wähle einen anderen Namen.');
   else say(e.message+' Falls dein Konto bereits erstellt wurde, wähle „Anmelden“.');
- }finally{lock(false)}
+ }).then(unlock);
 }
-function reset(){
- if(localStorage.getItem(TOKEN)===token)localStorage.removeItem(TOKEN);
- token='';profile=null;view();say('Abgemeldet.');
+function failed(){
+ say('Anmeldung nicht prüfbar. Öffne die Einladung in Chrome oder Safari und erlaube das Speichern von Websitedaten.');
+ $('retry').hidden=false;$('retry').disabled=false;
 }
-async function init(){
+function init(){
  lock(true);$('retry').hidden=true;$('tip').hidden=!valid;
+ view();
+ if(typeof fetch!=='function'||typeof Promise==='undefined'){say('Öffne diesen Link bitte in einer aktuellen Version von Chrome oder Safari.');return}
  try{
-  try{sessionStorage.removeItem('arena_friend_share_token')}catch{}
+  try{sessionStorage.removeItem('arena_friend_share_token')}catch(ignore){}
   token=localStorage.getItem(TOKEN)||'';
   if(!token){
    localStorage.setItem('arena.invite.check','1');localStorage.removeItem('arena.invite.check');
-   view();say('');return
+   say('');unlock();return;
   }
-  say('Anmeldung wird geprüft …');
-  profile=(await api('list')).profile;
-  view();say('');
- }catch(e){
-  if(e.status===401){reset();say('Bitte erneut anmelden.')}
-  else{say('Anmeldung nicht prüfbar. Öffne den Link in Safari oder Chrome oder versuche es erneut.');$('retry').hidden=false}
- }finally{lock(false)}
+ }catch(ignore){failed();return}
+ say('Anmeldung wird geprüft …');
+ return api('list').then(function(r){profile=r.profile;view();say('');unlock()}).catch(function(e){
+  if(e.status===401){reset();say('Bitte erneut anmelden.');unlock()}
+  else{say('Server nicht erreichbar. Bitte erneut versuchen.');$('retry').hidden=false;$('retry').disabled=false}
+ });
 }
-$('signIn').onclick=()=>login(false);
-$('signUp').onclick=()=>login(true);
+$('signIn').onclick=function(){return login(false)};
+$('signUp').onclick=function(){return login(true)};
 $('send').onclick=send;
 $('retry').onclick=init;
 $('logout').onclick=reset;
-function shareLink(){return new URL('/freund?code='+encodeURIComponent(profile.code),location.origin).href;}
-$('share').onclick=()=>{
+function shareLink(){return location.origin+'/freund?code='+encodeURIComponent(profile.code)}
+$('share').onclick=function(){
  if(!profile)return;
- const msg='♟️ Hallo! Füge mich als Freund in Eugens Schach Arena hinzu. Wir können Schach und Dame spielen: '+shareLink();
+ var msg='♟️ Hallo! Füge mich als Freund in Eugens Schach Arena hinzu. Wir können Schach und Dame spielen: '+shareLink();
  window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank','noopener,noreferrer');
 };
-$('copy').onclick=async()=>{
- try{await navigator.clipboard.writeText(shareLink());say('Einladungslink kopiert.');}
- catch{say('Link: '+shareLink());}
+$('copy').onclick=function(){
+ var link=shareLink();
+ function fallback(){say('Link: '+link)}
+ try{navigator.clipboard.writeText(link).then(function(){say('Einladungslink kopiert.')},fallback)}catch(ignore){fallback()}
 };
-
-init();
+return init();
+})();
 </script></body></html>
