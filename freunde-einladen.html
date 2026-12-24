@@ -29,6 +29,7 @@ button{border:0;margin-top:13px;cursor:pointer;background:#17664d;color:white;fo
 function $(id){return document.getElementById(id)}
 var TOKEN='arena71_token', PROFILE='eugens_arena_profil_v1';
 var param=/(?:^|[?&])code=([^&]*)/.exec(location.search);
+var loginOnly=/(?:^|[?&])login=1(?:&|$)/.test(location.search)&&!param;
 var invited='';
 try{if(param)invited=decodeURIComponent(param[1]).trim().toUpperCase()}catch(ignore){}
 var valid=/^EF-[A-F0-9]{18}$/.test(invited);
@@ -44,7 +45,8 @@ function view(){
  $('who').textContent=profile?'Angemeldet als '+profile.name:'';
  $('send').hidden=!profile||!valid||profile.code===invited;
  $('copy').hidden=$('share').hidden=!!(valid&&profile&&profile.code!==invited);
- if(valid){
+ if(loginOnly){$('intro').textContent='Mit deinem vorhandenen Konto anmelden. Du musst dich nicht erneut registrieren.';$('signUp').hidden=true;}
+ else if(valid){
   $('intro').textContent=profile?(profile.code===invited?'Das ist dein eigener Einladungslink.':'Du wurdest zu Schach und Dame eingeladen.'):'Du wurdest eingeladen! Wenn du dich registrierst oder anmeldest, senden wir deine Freundschaftsanfrage und öffnen die Arena.';
  }else if(param)$('intro').textContent='Der Einladungscode ist ungültig. Bitte um einen neuen Link.';
 }
@@ -101,6 +103,7 @@ function login(register){
    try{p=JSON.parse(localStorage.getItem(PROFILE))||{}}catch(ignore){}
    try{p.name=profile.name;p.code=profile.code;p.avatar=profile.avatar||'♟️';localStorage.setItem(PROFILE,JSON.stringify(p))}catch(ignore){}
    if(valid&&profile.code!==invited)return send();
+   if(!param)return location.replace('/');
    say(register?'Konto erstellt.':'Angemeldet.');
   });
  }).catch(function(e){
@@ -125,7 +128,7 @@ function init(){
   }
  }catch(ignore){failed();return}
  say('Anmeldung wird geprüft …');
- return api('list').then(function(r){profile=r.profile;view();say('');unlock()}).catch(function(e){
+ return api('list').then(function(r){profile=r.profile;if(loginOnly)return location.replace('/');view();say('');unlock()}).catch(function(e){
   if(e.status===401){reset();say('Bitte erneut anmelden.');unlock()}
   else{say('Server nicht erreichbar. Bitte erneut versuchen.');$('retry').hidden=false;$('retry').disabled=false}
  });
