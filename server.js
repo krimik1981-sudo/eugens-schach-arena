@@ -739,6 +739,78 @@ async function prizeEndpoint(req,res,url){
  }catch{return reply(res,503,{error:'Medaillen momentan nicht synchronisiert'})}
 }
 
+// Keep JSON clients and the native mobile form on the same account and friendship rules.
+async function friendAuth(action,v,respond) {
+    if (action==='register') {
+      if (!allowedName(v.name)||!passwordOk(v.password)) return respond(400,{error:'Name: 3–28 Zeichen. Passwort: 8–128 Zeichen.'});
+      if (await findName(v.name)) return respond(409,{error:'Spielername schon vergeben.'});
+      const salt=crypto.randomBytes(16).toString('hex');
+      const item={name:v.name.trim(),nick_key:key(v.name),code:'EF-'+crypto.randomBytes(9).toString('hex').toUpperCase(),password_salt:salt,password_hash:hash(v.password,salt)};
+      let result;
+      try { result=await accounts({select:'*'},'POST',item); }
+      catch(e) { if(e.status===409)return respond(409,{error:'Spielername schon vergeben.'});throw e; }
+      const a=result[0];return respond(200,{token:tokenFor(a),...await lists(a)});
+    }
+    if (action==='login') {
+      const a=await findName(v.name);
+      if(!a||typeof v.password!=='string'||v.password.length>128) return respond(401,{error:'Spielername oder Passwort falsch.'});
+      const actual=Buffer.from(hash(v.password,a.password_salt),'hex');
+      const stored=Buffer.from(a.password_hash||'','hex');
+      if(stored.length!==actual.length||!crypto.timingSafeEqual(actual,stored)) return respond(401,{error:'Spielername oder Passwort falsch.'});
+      return respond(200,{token:tokenFor(a),...await lists(a)});
+    }
+}
+async function friendRequest(a,v,respond) {
+      const b=await findCode(v.code);
+      if(!b||b.id===a.id)return respond(404,{error:'Spieler nicht gefunden.'});
+      const r=await relation(a.id,b.id);
+      if(r) {
+        if(r.status==='accepted')return respond(200,{...await lists(a),message:'Ihr seid bereits Freunde.'});
+        if(r.requested_by===a.id)return respond(200,{...await lists(a),message:'Anfrage wurde bereits gesendet.'});
+        return respond(409,{error:'Du hast bereits eine Anfrage von diesem Spieler. Bitte annehmen.'});
+      }
+      const current=await lists(a);
+      const target=await lists(b);
+      if(current.friends.length>=100||target.friends.length>=100)return respond(400,{error:'Freundesliste voll.'});
+      const [player1_id,player2_id]=await pair(a.id,b.id);
+      try {await relationships({},'POST',{player1_id,player2_id,requested_by:a.id,status:'pending'});}
+      catch(e){if(e.status===409)return respond(409,{error:'Anfrage bereits vorhanden. Liste aktualisieren.'});throw e;}
+      return respond(200,{...await lists(a),message:'Freundschaftsanfrage gesendet.'});
+}
+const invitePaths=['/freund','/freunde-einladen','/freunde-einladen.html'];
+const inviteFile=path.join(__dirname,'freunde-einladen.html');
+const inviteHeaders={'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"};
+async function inviteForm(req,res,url){
+ const rawCode=(url.searchParams.get('code')||'').trim().toUpperCase();
+ const code=/^EF-[A-F0-9]{18}$/.test(rawCode)?rawCode:'';
+ function page(message){
+  const back='/freund'+(code?'?code='+code:'');
+  const safe=message.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+  res.writeHead(200,inviteHeaders);
+  res.end('<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Schach Arena</title><style>body{background:#0c1426;color:white;font:18px/1.5 system-ui;margin:10vh auto;max-width:430px;padding:22px}h1,a{color:#ffdc95}a{display:block;padding:14px 0}</style><main><h1>♟ Schach Arena</h1><p role="status">'+safe+'</p><p>Zum Spielen JavaScript aktivieren und in der Arena unter Profil mit demselben Namen anmelden.</p><a href="/">Zur Arena →</a><a href="'+back+'">Zurück zur Anmeldung</a></main></html>');
+ }
+ const origin=req.headers.origin;
+ if((origin&&origin!=='https://'+req.headers.host&&origin!=='http://'+req.headers.host)||
+    (!origin&&req.headers['sec-fetch-site']!=='same-origin')||
+    !(req.headers['content-type']||'').startsWith('application/x-www-form-urlencoded'))return page('Bitte öffne die Einladung erneut.');
+ let raw='';
+ for await(const part of req){raw+=part;if(raw.length>5000)return page('Eingabe zu lang.')}
+ const form=new URLSearchParams(raw),action=form.get('action');
+ if(!['register','login'].includes(action))return page('Wähle Anmelden oder Neues Konto erstellen.');
+ const result=(status,body)=>({status,body});
+ let registered=false;
+ try{
+  const auth=await friendAuth(action,{name:form.get('name'),password:form.get('password')},result);
+  if(auth.status!==200)return page(auth.status===409?'Name bereits vergeben. Hast du schon ein Konto? Wähle Anmelden.':auth.body.error);
+  registered=true;
+  const note=action==='register'?'Konto erstellt. ':'Anmeldung erfolgreich. ';
+  if(!code)return page(note+(url.searchParams.has('code')?'Ungültiger Einladungscode. Bitte um einen neuen Link.':''));
+  if(code===auth.body.profile.code)return page(note+'Das ist dein eigener Link.');
+  const a=await findCode(auth.body.profile.code);
+  const r=await friendRequest(a,{code},result);
+  return page(note+(r.body.message||r.body.error));
+ }catch(e){return page(registered?'Dein Konto besteht. Bitte versuche die Freundschaftsanfrage später erneut.':'Server nicht erreichbar. Bitte versuche später die Anmeldung.')}
+}
 async function handle(req,res) {
   const url=new URL(req.url,'http://localhost');
   if(url.pathname.startsWith('/api/medals/'))return prizeEndpoint(req,res,url);
@@ -808,44 +880,11 @@ async function handle(req,res) {
     let v={};try {v=JSON.parse(raw||'{}');if(!v||typeof v!=='object'||Array.isArray(v))throw Error('Invalid');}
     catch {return reply(res,400,{error:'Ungültiges JSON'});}
     const action=url.pathname.slice('/api/friends/'.length);
-    if (action==='register') {
-      if (!allowedName(v.name)||!passwordOk(v.password)) return reply(res,400,{error:'Name: 3–28 Zeichen. Passwort: 8–128 Zeichen.'});
-      if (await findName(v.name)) return reply(res,409,{error:'Spielername schon vergeben.'});
-      const salt=crypto.randomBytes(16).toString('hex');
-      const item={name:v.name.trim(),nick_key:key(v.name),code:'EF-'+crypto.randomBytes(9).toString('hex').toUpperCase(),password_salt:salt,password_hash:hash(v.password,salt)};
-      let result;
-      try { result=await accounts({select:'*'},'POST',item); }
-      catch(e) { if(e.status===409)return reply(res,409,{error:'Spielername schon vergeben.'});throw e; }
-      const a=result[0];return reply(res,200,{token:tokenFor(a),...await lists(a)});
-    }
-    if (action==='login') {
-      const a=await findName(v.name);
-      if(!a||typeof v.password!=='string'||v.password.length>128) return reply(res,401,{error:'Spielername oder Passwort falsch.'});
-      const actual=Buffer.from(hash(v.password,a.password_salt),'hex');
-      const stored=Buffer.from(a.password_hash||'','hex');
-      if(stored.length!==actual.length||!crypto.timingSafeEqual(actual,stored)) return reply(res,401,{error:'Spielername oder Passwort falsch.'});
-      return reply(res,200,{token:tokenFor(a),...await lists(a)});
-    }
+    if(action==='register'||action==='login')return friendAuth(action,v,(status,body)=>reply(res,status,body));
     const id=authId(req), a=id?await findId(id):null;
     if(!a) return reply(res,401,{error:'Bitte anmelden.'});
     if(action==='list')return reply(res,200,await lists(a));
-    if(action==='request') {
-      const b=await findCode(v.code);
-      if(!b||b.id===a.id)return reply(res,404,{error:'Spieler nicht gefunden.'});
-      const r=await relation(a.id,b.id);
-      if(r) {
-        if(r.status==='accepted')return reply(res,200,{...await lists(a),message:'Ihr seid bereits Freunde.'});
-        if(r.requested_by===a.id)return reply(res,200,{...await lists(a),message:'Anfrage wurde bereits gesendet.'});
-        return reply(res,409,{error:'Du hast bereits eine Anfrage von diesem Spieler. Bitte annehmen.'});
-      }
-      const current=await lists(a);
-      const target=await lists(b);
-      if(current.friends.length>=100||target.friends.length>=100)return reply(res,400,{error:'Freundesliste voll.'});
-      const [player1_id,player2_id]=await pair(a.id,b.id);
-      try {await relationships({},'POST',{player1_id,player2_id,requested_by:a.id,status:'pending'});}
-      catch(e){if(e.status===409)return reply(res,409,{error:'Anfrage bereits vorhanden. Liste aktualisieren.'});throw e;}
-      return reply(res,200,{...await lists(a),message:'Freundschaftsanfrage gesendet.'});
-    }
+    if(action==='request')return friendRequest(a,v,(status,body)=>reply(res,status,body));
     if(action==='respond') {
       if(typeof v.id!=='string'||!(/^[0-9a-f-]{36}$/i.test(v.id))||typeof v.accept!=='boolean') return reply(res,400,{error:'Ungültige Antwort.'});
       const r=(await relationships({id:'eq.'+v.id,status:'eq.pending',select:'*',limit:1}))[0];
@@ -868,6 +907,7 @@ async function handle(req,res) {
     }
     return reply(res,404,{error:'Nicht gefunden'});
   }
+  if(req.method==='POST'&&invitePaths.includes(url.pathname))return inviteForm(req,res,url);
   if(req.method!=='GET'&&req.method!=='HEAD') {res.writeHead(405);return res.end();}
   const file=url.pathname==='/'?'/index.html':url.pathname;
   if(file==='/ready'){
@@ -882,10 +922,15 @@ async function handle(req,res) {
     if(req.method==='HEAD')return res.end();
     return fs.createReadStream(art).pipe(res);
   }
-  if(file==='/freund'||file==='/freunde-einladen'||file==='/freunde-einladen.html') {
-    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"});
-    if(req.method==='HEAD')return res.end();
-    return fs.createReadStream(path.join(__dirname,'freunde-einladen.html')).on('error',()=>res.end('Page missing')).pipe(res);
+  if(invitePaths.includes(file)||file==='/freund.js'){
+    const source=await fs.promises.readFile(inviteFile,'utf8');
+    const script=source.match(/<script>([\s\S]*?)<\/script>/);
+    if(file==='/freund.js'){
+      res.writeHead(200,{'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+      return res.end(req.method==='HEAD'?'':script?.[1]||'');
+    }
+    res.writeHead(200,inviteHeaders);
+    return res.end(req.method==='HEAD'?'':source.replace(/<script>[\s\S]*?<\/script>/,'<script defer src="/freund.js"></script>'));
   }
   if(file!=='/index.html'){res.writeHead(404);return res.end('Not found');}
   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});
