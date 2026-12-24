@@ -780,14 +780,58 @@ async function friendRequest(a,v,respond) {
 const invitePaths=['/freund','/freunde-einladen','/freunde-einladen.html'];
 const inviteFile=path.join(__dirname,'freunde-einladen.html');
 const inviteHeaders={'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"};
+// Short-lived same-browser transfer from native form to the JS game.
+// Only a random reference goes into the cookie. Never put tokens in URLs.
+const pendingLogins=new Map();
+const transferCookie='__Host-arenaTransfer';
+function transferId(req){
+ return (req.headers.cookie||'').split(/;\s*/).find(x=>x.startsWith(transferCookie+'='))?.slice(transferCookie.length+1);
+}
+function setTransfer(res,id){
+ res.setHeader('Set-Cookie',transferCookie+'='+id+'; Path=/; Max-Age='+(id?600:0)+'; Secure; HttpOnly; SameSite=Strict');
+}
+function beginTransfer(req,res,body){
+ const now=Date.now();
+ for(const [id,p] of pendingLogins)if(p.until<=now)pendingLogins.delete(id);
+ pendingLogins.delete(transferId(req));
+ if(pendingLogins.size>=1000)pendingLogins.delete(pendingLogins.keys().next().value);
+ const id=crypto.randomUUID();
+ pendingLogins.set(id,{until:now+600000,token:body.token,profile:body.profile});
+ setTimeout(()=>pendingLogins.delete(id),600000).unref();
+ setTransfer(res,id);
+}
+function continueLogin(){
+ var note=document.getElementById('continueStatus');
+ function fail(){note.textContent='Anmeldung nicht gespeichert. Bitte Cookies und Websitedaten erlauben und mit dem vorhandenen Konto anmelden.'}
+ try{
+  localStorage.setItem('arena.login.check','1');localStorage.removeItem('arena.login.check');
+  fetch('/freund/session',{method:'POST',headers:{'X-Arena-Transfer':'1'},credentials:'same-origin',cache:'no-store'}).then(function(r){
+   if(!r.ok)throw Error('expired');
+   return r.json();
+  }).then(function(data){
+   localStorage.setItem('arena71_token',data.token);
+   localStorage.setItem('eugens_arena_profil_v1',JSON.stringify(data.profile));
+   location.replace('/');
+  }).catch(fail);
+ }catch(e){fail()}
+}
+function resumePage(req,res){
+ const transfer=pendingLogins.get(transferId(req));
+ const ok=transfer&&transfer.until>Date.now();
+ res.writeHead(200,inviteHeaders);
+ res.end('<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Schach Arena</title><style>body{background:#0c1426;color:white;font:18px/1.5 system-ui;margin:10vh auto;max-width:430px;padding:22px}h1,a{color:#ffdc95}a{display:block;padding:14px 0}</style><main><h1>♟ Schach Arena</h1>'+
+ (ok?'<p id="continueStatus">Die Arena wird geöffnet …</p><noscript>Zum Spielen JavaScript aktivieren. In Chrome unter ⋮ → Einstellungen → Website-Einstellungen → JavaScript zulassen. Dann diese Seite neu laden.</noscript><script src="/freund/weiter.js"></script>':'<p>Bitte mit deinem bestehenden Konto anmelden. Keine erneute Registrierung nötig.</p>')+
+ '<a href="/freund?login=1">Anmelden</a></main></html>');
+}
 async function inviteForm(req,res,url){
+ let registered=false;
  const rawCode=(url.searchParams.get('code')||'').trim().toUpperCase();
  const code=/^EF-[A-F0-9]{18}$/.test(rawCode)?rawCode:'';
  function page(message){
   const back='/freund'+(code?'?code='+code:'');
   const safe=message.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
   res.writeHead(200,inviteHeaders);
-  res.end('<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Schach Arena</title><style>body{background:#0c1426;color:white;font:18px/1.5 system-ui;margin:10vh auto;max-width:430px;padding:22px}h1,a{color:#ffdc95}a{display:block;padding:14px 0}</style><main><h1>♟ Schach Arena</h1><p role="status">'+safe+'</p><p>Zum Spielen JavaScript aktivieren und in der Arena unter Profil mit demselben Namen anmelden.</p><a href="/">Zur Arena →</a><a href="'+back+'">Zurück zur Anmeldung</a></main></html>');
+  res.end('<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Schach Arena</title><style>body{background:#0c1426;color:white;font:18px/1.5 system-ui;margin:10vh auto;max-width:430px;padding:22px}h1,a{color:#ffdc95}a{display:block;padding:14px 0}</style><main><h1>♟ Schach Arena</h1><p role="status">'+safe+'</p>'+(registered?'<p>Zum Spielen JavaScript aktivieren. In Chrome unter ⋮ → Einstellungen → Website-Einstellungen → JavaScript zulassen. Dann innerhalb von 10 Minuten auf „Zur Arena“ tippen.</p><a href="/freund/weiter">Zur Arena →</a>':'')+'<a href="'+back+'">Zurück zur Anmeldung</a></main></html>');
  }
  const origin=req.headers.origin;
  if((origin&&origin!=='https://'+req.headers.host&&origin!=='http://'+req.headers.host)||
@@ -798,11 +842,11 @@ async function inviteForm(req,res,url){
  const form=new URLSearchParams(raw),action=form.get('action');
  if(!['register','login'].includes(action))return page('Wähle Anmelden oder Neues Konto erstellen.');
  const result=(status,body)=>({status,body});
- let registered=false;
  try{
   const auth=await friendAuth(action,{name:form.get('name'),password:form.get('password')},result);
   if(auth.status!==200)return page(auth.status===409?'Name bereits vergeben. Hast du schon ein Konto? Wähle Anmelden.':auth.body.error);
   registered=true;
+  beginTransfer(req,res,auth.body);
   const note=action==='register'?'Konto erstellt. ':'Anmeldung erfolgreich. ';
   if(!code)return page(note+(url.searchParams.has('code')?'Ungültiger Einladungscode. Bitte um einen neuen Link.':''));
   if(code===auth.body.profile.code)return page(note+'Das ist dein eigener Link.');
@@ -813,6 +857,18 @@ async function inviteForm(req,res,url){
 }
 async function handle(req,res) {
   const url=new URL(req.url,'http://localhost');
+  if(url.pathname==='/freund/weiter'&&req.method==='GET')return resumePage(req,res);
+  if(url.pathname==='/freund/weiter.js'&&req.method==='GET'){
+   res.writeHead(200,{'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+   return res.end('('+continueLogin.toString()+')();');
+  }
+  if(url.pathname==='/freund/session'){
+   if(req.method!=='POST'||req.headers['x-arena-transfer']!=='1'||(req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin'))return reply(res,403,{error:'Ungültige Anfrage.'});
+   const id=transferId(req),entry=pendingLogins.get(id);
+   pendingLogins.delete(id);setTransfer(res,'');
+   if(!entry||entry.until<=Date.now())return reply(res,401,{error:'Bitte erneut anmelden.'});
+   return reply(res,200,{token:entry.token,profile:entry.profile});
+  }
   if(url.pathname.startsWith('/api/medals/'))return prizeEndpoint(req,res,url);
   if(url.pathname.startsWith('/api/avatar/'))return avatarEndpoint(req,res,url);
   if(url.pathname==='/profilbild'||url.pathname==='/profilbild.html'){
@@ -923,7 +979,10 @@ async function handle(req,res) {
     return fs.createReadStream(art).pipe(res);
   }
   if(invitePaths.includes(file)||file==='/freund.js'){
-    const source=await fs.promises.readFile(inviteFile,'utf8');
+    let source=await fs.promises.readFile(inviteFile,'utf8');
+    if(file!=='/freund.js'&&url.searchParams.get('login')==='1'&&!url.searchParams.has('code')){
+      source=source.replace('<button id="signUp"','<button id="signUp" hidden').replace(/<p id="intro">[^<]*<\/p>/,'<p id="intro">Mit deinem vorhandenen Konto anmelden. Повторная регистрация не нужна.</p>').replace(/<small>Neues Konto:[^<]*<\/small>/,'');
+    }
     const script=source.match(/<script>([\s\S]*?)<\/script>/);
     if(file==='/freund.js'){
       res.writeHead(200,{'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
